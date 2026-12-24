@@ -2,12 +2,12 @@ name: App para Windows (instalador)
 
 on:
   push:
-    branches: [main]
+    branches: [windows]
     paths:
       - "win/**"
       - "assets/**"
       - ".github/workflows/app-windows.yml"
-  workflow_dispatch:
+  workflow_dispatch:   # en otra rama solo construye y prueba, sin publicar
 
 permissions:
   contents: write
@@ -25,10 +25,14 @@ jobs:
       - name: Construir y probar
         shell: pwsh
         run: ./win/build.ps1
+      - name: Probar la actualización completa
+        shell: pwsh
+        run: ./win/prueba_actualizar.ps1
       - name: Publicar en Releases
+        if: github.ref_name == 'windows'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete windows --yes --cleanup-tag 2>$null
-          gh release create windows dist/ReelStudio-Setup.exe --title "Reel Studio para Windows" --notes "Ejecuta ReelStudio-Setup.exe. El programa se actualiza solo desde este repositorio."
+          gh release create windows dist/ReelStudio-Setup.exe --target "${{ github.sha }}" --title "Reel Studio para Windows" --notes "Ejecuta ReelStudio-Setup.exe. El programa avisa cuando hay una versión nueva. Build: ${{ github.sha }}"

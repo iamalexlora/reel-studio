@@ -52,7 +52,7 @@ function applyTheme(t) {
 }
 mq.addEventListener("change", () => applyTheme(document.documentElement.dataset.theme));
 $("#themeSeg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) applyTheme(b.dataset.v); });
-(() => { let t = "auto"; try { t = localStorage.getItem("rs-theme") || "auto"; } catch (_) {} applyTheme(t); })();
+(() => { let t = "dark"; try { t = localStorage.getItem("rs-theme") || "dark"; } catch (_) {} applyTheme(t); })();
 
 /* ---------------------------------------------------------------- plan (igual que engine.plan) */
 const FPS = 30;
@@ -82,6 +82,10 @@ function itemSegments(P, it) {
     else segs.push([s, e]);
     prevKept = i;
   });
+  if (segs.length && !st.removeSilences) {   // sin quitar silencios va completo, igual que en engine.item_segments
+    if (!W[0].cut) segs[0][0] = cin;
+    if (!W[W.length - 1].cut) segs[segs.length - 1][1] = cout;
+  }
   return segs.filter(([a, b]) => b - a > 0.04);
 }
 function snap(segs) {
@@ -124,7 +128,9 @@ function computePlan(P) {
     clock += dur;
   }
   if (st.outro && st.outro.on) items.push({ kind: "card", card: "outro", segs: [], dur: r30(+st.outro.dur || 2.5) });
-  const maxd = +st.maxDur || 0;
+  let maxd = +st.maxDur || 0;
+  const vz = st.voice && st.voice.file ? +st.voice.duration || 0 : 0;
+  if (vz) { const fit = vz + 0.4 + items.filter((i) => i.kind === "card").reduce((n, i) => n + i.dur, 0); maxd = maxd > 0 ? Math.min(maxd, fit) : fit; }
   if (maxd > 0) {
     let budget = maxd - items.filter((i) => i.kind === "card").reduce((n, i) => n + i.dur, 0);
     const keep = [];
@@ -269,7 +275,7 @@ function closeProject() {
 function renderHome() {
   const g = $("#homeGrid"), L = S.projects || [];
   const ago = (t) => { const d = (Date.now() / 1000 - t) / 86400; return d < 1 ? "hoy" : d < 2 ? "ayer" : d < 30 ? `hace ${Math.floor(d)} días` : new Date(t * 1000).toLocaleDateString("es"); };
-  g.innerHTML = `<button class="hcard new" data-new="1"><span class="plus">＋</span><b>Nuevo proyecto</b><span class="fine">Sube tus videos y te guío paso a paso</span></button>` +
+  g.innerHTML = `<button class="hcard new" data-new="1"><span class="plus"></span><b>Nuevo proyecto</b><span class="fine">Sube tus videos y te guío paso a paso</span></button>` +
     L.map((p) => `<a class="hcard" href="#${p.id}" data-open="${p.id}">
       <span class="hthumb" style="${p.thumb ? `background-image:url(/media/${p.id}/file/${p.thumb}_thumb.jpg)` : ""}">${p.thumb ? "" : '<span class="fine">Sin videos aún</span>'}</span>
       ${S.makeJobs[p.id] ? `<span class="hbusy"><span class="spin"></span> Haciendo el video · ${Math.round((S.makeJobs[p.id].progress || 0) * 100)}%</span>` : ""}
@@ -356,13 +362,11 @@ function render() {
   $("#playBtn").disabled = !(S.plan && S.plan.items.length);
   histButtons();
   $("#renderToggleWrap").hidden = !S.previewReady || S.previewReady !== P.id;
-  const pend = (P.requests || []).filter((r) => r.status === "pendiente").length;
-  $("#reqBadge").hidden = !pend; $("#reqBadge").textContent = pend;
   sizeScreen(); renderProjects(); renderPanel(); S.capKey = null; drawFrame(); syncCC();
 }
 function renderPanel() {
   const f = { "t-texto": renderTexto, "t-clip": renderClips, "t-color": renderColor, "t-audio": renderAudio, "t-estilo": renderEstilo,
-    "t-marca": renderMarca, "t-formato": renderFormato, "t-ref": renderRef, "t-pedidos": renderPedidos, "t-log": renderLog, "t-anim": renderAnim }[S.tab];
+    "t-marca": renderMarca, "t-formato": renderFormato, "t-ref": renderRef, "t-pedidos": renderPedidos, "t-log": renderLog, "t-anim": renderAnim, "t-asist": renderAsist }[S.tab];
   if (f && S.P) f();
 }
 function showTab(id) {
@@ -429,7 +433,7 @@ async function save() {
   const P = S.P;
   try {
     const r = await api("PUT", "/api/projects/" + P.id, { rev: P.rev, words: P.words, settings: P.settings, style: P.style, name: P.name,
-      timeline: P.timeline, broll: P.broll, requests: P.requests, reference: P.reference,
+      timeline: P.timeline, broll: P.broll, requests: P.requests, reference: P.reference, anims: P.anims || [], guide: P.guide,
       clips: P.clips.map((c) => ({ id: c.id, name: c.name, adjust: c.adjust || {}, gain: c.gain || 0, fit: c.fit, cropX: c.cropX, cropY: c.cropY, speech: c.speech, muted: !!c.muted })) });
     if (r.__conflict) { S.saving = false; await openProject(P.id); toast("El proyecto cambió mientras editabas (Claude o una transcripción); cargué la versión nueva.", 4200); return; }
     P.rev = r.rev; $("#saveState").textContent = "Guardado";
@@ -894,21 +898,21 @@ function renderTimeline() {
   });
   const pending = P.clips.filter((c) => !["listo", "sin voz", "sin transcribir"].includes(c.status));
   if (pending.length) mh += `<div class="fine" style="position:absolute;right:8px;top:20px">${pending.length} clip${pending.length > 1 ? "s" : ""} procesándose…</div>`;
-  if (!S.plan.items.length && !pending.length && P.clips.length) mh += `<div class="fine" style="position:absolute;left:10px;top:20px">La secuencia está vacía. Usa «Armar video» o la pestaña Clips.</div>`;
+  if (!S.plan.items.length && !pending.length && P.clips.length) mh += `<div class="fine" style="position:absolute;left:10px;top:20px">La secuencia está vacía. Usa «Ordenar clips» o la sección Clips.</div>`;
   $("#laneMain").innerHTML = mh;
   $("#laneBroll").innerHTML = (P.broll || []).map((b) => {
     const c = clipOf(b.clip); if (!c) return "";
     return `<div class="blk broll ${S.selBroll === b.id ? "sel" : ""}" data-broll="${b.id}" style="left:${(S.plan.mainStart + +b.at) * pps}px;width:${Math.max(6, b.dur * pps - 2)}px;background-image:url(/media/${P.id}/file/${b.clip}_strip.jpg)"><span>${esc(c.name)}</span></div>`;
   }).join("");
   $("#laneAnim").innerHTML = (P.anims || []).map((a) => `<div class="blk animb k-${a.kind} ${S.selAnim === a.id ? "sel" : ""} ${a.on === false ? "off" : ""}" data-anim="${a.id}" style="left:${(+a.start) * pps}px;width:${Math.max(6, (+a.dur) * pps - 2)}px"><span>${esc(a.text || ANIM_LABEL[a.kind] || "")}</span></div>`).join("")
-    || `<span class="fine" style="position:absolute;left:10px;top:3px">Sin animaciones · usa «+ Animación» o «Hacer mi video»</span>`;
+    || `<span class="fine" style="position:absolute;left:10px;top:3px">Sin animaciones · agrégalos desde la sección Títulos</span>`;
   const m = P.settings.music;
   if (m && m.file) {
     const w = Math.min(total, Math.max(0, (m.duration || total) - (+m.start || 0))) * pps;
     let bh = "";
     if (m.beatSync) for (const b of m.beats || []) { const x = b - (+m.start || 0); if (x >= 0 && x <= total) bh += `<i class="beat" style="left:${x * pps}px"></i>`; }
     $("#laneMusic").innerHTML = `<div class="mwave" style="left:0;width:${w}px;background-image:url(/media/${P.id}/file/music_wave.png?${encodeURIComponent(m.file + m.duration)});background-size:${(m.duration || total) * pps}px 100%;background-position:${-(+m.start || 0) * pps}px 0"></div>${bh}`;
-  } else $("#laneMusic").innerHTML = `<span class="fine" style="position:absolute;left:10px;top:3px">Sin música · arrastra un MP3 o usa «+ Música»</span>`;
+  } else $("#laneMusic").innerHTML = `<span class="fine" style="position:absolute;left:10px;top:3px">Sin música · arrastra un MP3 aquí</span>`;
 }
 $("#tlRuler").addEventListener("pointerdown", (e) => tlSeek(e));
 ["#laneMain", "#laneBroll", "#laneMusic", "#laneAnim"].forEach((s) => $(s).addEventListener("pointerdown", (e) => {
@@ -1196,7 +1200,7 @@ function renderClips() {
       slider("cCx", "Mover el encuadre (horizontal)", cx, 0, 1, 0.01, Math.round(cx * 100) + " %") +
       `<button class="btn small danger" id="clipDel" style="margin-top:8px">Eliminar del proyecto</button></div>`;
   }
-  box.innerHTML = det + `<div class="sec"><h3>Clips del proyecto <label class="btn small"><input type="file" id="addClips2" accept="video/*" multiple hidden>+ Videos</label></h3><div class="card-list">${list || '<p class="empty-note">Aún no hay clips.</p>'}</div></div>`;
+  box.innerHTML = det + `<div class="sec"><h3>Clips del proyecto <label class="btn small"><input type="file" id="addClips2" accept="video/*" multiple hidden>Agregar</label></h3><div class="card-list">${list || '<p class="empty-note">Aún no hay clips.</p>'}</div></div>`;
   $("#addClips2").onchange = (e) => { addVideos(e.target.files); e.target.value = ""; };
   $$("#t-clip [data-clip]").forEach((el) => (el.onclick = () => { S.selClip = el.dataset.clip; S.selBroll = null; const itm = S.plan.items.find((i) => i.clip === S.selClip); if (itm) seek(itm.start + 0.01); renderClips(); renderTimeline(); }));
   if (!c) return;
@@ -1299,15 +1303,15 @@ function renderEstilo() {
   const tl = itm && itm.kind === "clip" ? P.timeline[itm.ti] : null;
   const active = itm ? (tl && tl.transition && tl.transition.type) || null : tr.type;
   const mixed = !itm && P.timeline.some((t) => t.transition);
-  const transBtns = (itm ? "" : `<button data-t="variado" class="${mixed ? "on" : ""}" title="Una distinta en cada unión, al ritmo de la música">Variadas ♪</button>`)
+  const transBtns = (itm ? "" : `<button data-t="variado" class="${mixed ? "on" : ""}" title="Una distinta en cada unión, al ritmo de la música">Variadas</button>`)
     + Object.keys(TRANS_LABEL).map((k) => `<button data-t="${k}" class="${!mixed && active === k ? "on" : ""}">${TRANS_LABEL[k]}</button>`).join("");
   const itmName = itm ? (itm.kind === "clip" ? (clipOf(itm.clip) || {}).name : itm.card === "intro" ? "la intro" : "el cierre") : "";
-  box.innerHTML = `<div class="sec"><h3>Transiciones ${itm ? `<button class="btn small ghost" id="jClose">Ver la general</button>` : ""}</h3>
-      <p class="fine">${itm ? `Solo la unión antes de «${esc(itmName)}» (ahora: ${TRANS_LABEL[itm.ttype]}). ${tl && tl.transition ? '<a href="#" id="jReset">Usar la general</a>' : ""}` : "Se aplica entre clips. Los saltos dentro de un mismo clip (silencios quitados) siempre son cortes. Para cambiar una sola unión, toca su ◆ en la línea de tiempo."}</p>
+  const secTr = `<div class="sec"><h3>Transiciones ${itm ? `<button class="btn small ghost" id="jClose">Ver la general</button>` : ""}</h3>
+      <p class="fine">${itm ? `Solo la unión antes de «${esc(itmName)}» (ahora: ${TRANS_LABEL[itm.ttype]}). ${tl && tl.transition ? '<a href="#" id="jReset">Usar la general</a>' : ""}` : "Se aplica entre clips. Los saltos dentro de un mismo clip (silencios quitados) siempre son cortes. Para cambiar una sola unión, toca el rombo entre dos clips en la línea de tiempo."}</p>
       <div class="trans" id="transGrid">${transBtns}</div>
       ${slider("tDur", "Duración", tr.dur, 0.1, 1.5, 0.05, num(tr.dur) + " s")}</div>
-    <div class="sec"><h3>Ritmo de las tomas</h3>${slider("paceR", "Duración de cada toma de montaje o apoyo", s.pace, 0.6, 6, 0.1, num(s.pace, 1) + " s")}</div>
-    <div class="sec"><h3>Subtítulos <input type="checkbox" class="switch" id="subsOn" ${s.subtitles ? "checked" : ""}></h3>
+    <div class="sec"><h3>Ritmo de las tomas</h3>${slider("paceR", "Duración de cada toma de montaje o apoyo", s.pace, 0.6, 6, 0.1, num(s.pace, 1) + " s")}</div>`;
+  const secSub = `<div class="sec"><h3>Subtítulos <input type="checkbox" class="switch" id="subsOn" ${s.subtitles ? "checked" : ""}></h3>
       <div class="presets">${presets}</div>
       <div class="field"><label>Letra</label><select id="fontSel">${fonts}</select></div>
       ${slider("sizeR", "Tamaño", st.size, 40, 220, 2, st.size)}
@@ -1319,6 +1323,7 @@ function renderEstilo() {
       <div class="row-f"><label for="upOn">Mayúsculas</label><input type="checkbox" class="switch" id="upOn" ${st.uppercase ? "checked" : ""}></div>
       <div class="row-f"><label for="boxOn">Caja detrás del texto</label><input type="checkbox" class="switch" id="boxOn" ${st.box ? "checked" : ""}></div>
       ${slider("olR", "Grosor del borde", st.outlineWidth, 0, 14, 1, st.outlineWidth)}</div>`;
+  box.innerHTML = itm ? secTr + secSub : secSub + secTr;
   if ($("#jClose")) $("#jClose").onclick = () => { S.selJunction = null; renderTimeline(); renderEstilo(); };
   if ($("#jReset")) $("#jReset").onclick = (e) => { e.preventDefault(); pushHistory(); delete tl.transition; changed(); };
   $("#transGrid").onclick = (e) => {
@@ -1373,7 +1378,7 @@ function renderMarca() {
     <div class="sec"><h3>Cierre <input type="checkbox" class="switch" id="outOn" ${s.outro.on ? "checked" : ""}></h3>
       <input class="textin" id="outText" placeholder="Ej.: Síguenos para más" value="${esc(s.outro.text)}">${slider("outDur", "Duración", s.outro.dur, 1, 6, 0.5, num(s.outro.dur, 1) + " s")}</div>
     ${editor}
-    <button class="btn small" id="kNew">+ Nueva línea gráfica</button>`;
+    <button class="btn small" id="kNew">Nueva línea gráfica</button>`;
   $("#kSel").onchange = (e) => { pushHistory(); s.brand = e.target.value; S.editBrand = e.target.value || null; if (s.brand && !lg.on) lg.on = true; changed(); };
   bindToggle("lgOn", (v) => (lg.on = v)); bindToggle("inOn", (v) => (s.intro.on = v)); bindToggle("outOn", (v) => (s.outro.on = v));
   if ($("#lgPos")) $("#lgPos").onchange = (e) => { pushHistory(); lg.pos = e.target.value; changed(); };
@@ -1635,7 +1640,7 @@ function showUpdPill() {
     $("#updGo").addEventListener("click", () => openUpdDlg(updInfo));
     $("#updLater").addEventListener("click", () => { updDismissed = updInfo ? updInfo.latest : ""; pill.classList.remove("show"); });
   }
-  $("#updMsg").textContent = "Mejoras y novedades. Toca para instalarla en segundos.";
+  $("#updMsg").textContent = updInfo.full ? `Se renueva el programa completo (${Math.round(updInfo.size / 1048576)} MB)` : "Se instala en segundos";
   requestAnimationFrame(() => pill.classList.add("show"));
 }
 async function runUpdate() {
@@ -1655,7 +1660,9 @@ async function runUpdate() {
   try {
     await flushSave();
     step(1, "Descargando la versión nueva…", 55);
-    const r = await api("POST", "/api/update");
+    const pr = setInterval(async () => { try { const x = await api("GET", "/api/update/progress"); if (x.step) { target = Math.max(target, x.pct); $("#updStep").textContent = x.step; } } catch (_) {} }, 700);
+    let r; try { r = await api("POST", "/api/update"); } finally { clearInterval(pr); }
+    if (r.full) { step(3, "Reel Studio se cierra y vuelve a abrir solo, ya actualizado.", 100); return; }
     if (!r.updated) { step(3, "Ya tienes la última versión.", 100); updInfo = null; $("#updateBtn").hidden = true; await sleep(900); ov.remove(); document.body.classList.remove("updating"); return; }
     step(2, "Instalando mejoras…", 85);
     await sleep(600);
@@ -1694,6 +1701,7 @@ $("#checkUpdBtn").addEventListener("click", async () => {
 const CARD_SEL = ".vibes, .fmtcards, .looks, .presets, .formats, .trans";
 const GLIDE_SEL = ".tabs, .seg, " + CARD_SEL;
 function placeGlider(box, animate) {
+  return; // selección plana: sin cápsula que se desliza
   let g = box.querySelector(":scope > .glider");
   const on = box.querySelector(":scope > button.on");
   if (!on || on.offsetWidth === 0) { if (g) g.style.opacity = "0"; return; }
@@ -1757,7 +1765,7 @@ new MutationObserver((muts) => {
 window.addEventListener("resize", () => queueGliders(false));
 
 /* ---------------------------------------------------------------- animaciones (HyperFrames) */
-const ANIM_LABEL = { titulo: "Título", frase: "Frase destacada", nombre: "Nombre y cargo", llamada: "Llamada a la acción", dato: "Número que sube", ubicacion: "Ubicación", marcador: "Pin en la toma" };
+const ANIM_LABEL = { titulo: "Título", frase: "Frase destacada", nombre: "Nombre y cargo", llamada: "Llamada a la acción", dato: "Número que sube", ubicacion: "Ubicación", marcador: "Pin en la toma", escena: "Escena" };
 const ANIM_DEF = {
   titulo: { text: "Tu título aquí", sub: "", dur: 3, pos: "centro" }, frase: { text: "Dato clave", sub: "", dur: 2.5, pos: "arriba" },
   nombre: { text: "Tu nombre", sub: "Lo que haces", dur: 4, pos: "abajo" }, llamada: { text: "Sígueme para más", sub: "", dur: 3.5, pos: "abajo" },
@@ -1777,7 +1785,7 @@ S.animStatus = null;
 const animFrames = {};
 function animVer(a) {
   const P = S.P, kit = S.brands.find((x) => x.id === P.settings.brand) || {};
-  return encodeURIComponent([a.kind, a.text, a.sub, a.dur, a.pos, P.settings.format, P.settings.brand, kit.fontFile, (kit.colors || {}).accent, P.style.highlight].join("|"));
+  return encodeURIComponent([a.kind, a.text, a.sub, a.dur, a.pos, P.settings.format, a.img, a.layout, a.estilo, a.head, a.n, a.post, P.settings.brand, kit.fontFile, (kit.colors || {}).accent, P.style.highlight].join("|"));
 }
 function drawAnims(t, G, k) {
   const layer = $("#animLayer"), P = S.P;
@@ -1796,7 +1804,7 @@ function drawAnims(t, G, k) {
       f.onload = () => { f.dataset.ready = "1"; S.capKey = null; drawFrame(); };
       f.src = `/anim/${P.id}/${a.id}/index.html?v=${v}`;
     }
-    f.style.width = G.W + "px"; f.style.height = G.H + "px"; f.style.transform = `scale(${k})`;
+    f.style.width = G.W + "px"; f.style.height = G.H + "px"; f.style.transform = `scale(${k * 1.004})`;
     f.style.display = "block";
     if (f.dataset.ready) {
       try { const tl = f.contentWindow.__timelines && f.contentWindow.__timelines.main; if (tl) tl.seek(clamp(t - a.start, 0, a.dur - 0.001), false); } catch (_) {}
@@ -1814,8 +1822,8 @@ function addAnim(kind, at) {
 }
 async function refreshAnimStatus() { try { S.animStatus = await api("GET", "/api/anims"); } catch (_) {} return S.animStatus; }
 function renderAnim() {
-  const P = S.P, el = $("#t-anim"), list = [...(P.anims || [])].sort((a, b) => a.start - b.start), st = S.animStatus;
-  const kinds = Object.keys(ANIM_LABEL).map((k) => `<button class="akind" data-add="${k}">${ANIM_ICON[k]}<span>${ANIM_LABEL[k]}</span></button>`).join("");
+  const P = S.P, el = $("#t-anim"), list = (P.anims || []).filter((a) => a.kind !== "escena").sort((a, b) => a.start - b.start), st = S.animStatus;
+  const kinds = Object.keys(ANIM_LABEL).filter((k) => k !== "escena").map((k) => `<button class="akind" data-add="${k}">${ANIM_ICON[k]}<span>${ANIM_LABEL[k]}</span></button>`).join("");
   const engine = !st ? "" : st.ready ? "" : st.installing
     ? `<div class="note"><span class="spin"></span> Activando el motor de animaciones… (solo esta vez)</div>`
     : `<div class="note">Las animaciones se ven aquí al instante. Para exportarlas, Reel Studio descarga su motor una sola vez (unos 150 MB). <button class="btn small" id="animInstall">Activar ahora</button></div>`;
@@ -1833,8 +1841,7 @@ function renderAnim() {
           <button class="btn small ghost" data-toggle="${a.id}">${a.on === false ? "Mostrar" : "Ocultar"}</button><button class="btn small ghost danger" data-del="${a.id}">Quitar</button></div>
       </div>` : ""}</div>`;
   };
-  el.innerHTML = `<h3>Animaciones</h3>
-    <p class="fine">Elige una y aparece donde está la línea de reproducción. Luego escribe el texto y listo.</p>
+  el.innerHTML = `<h2>Títulos</h2>
     <div class="akinds">${kinds}</div>
     ${engine}
     <div class="alist">${list.map(card).join("") || ""}</div>
@@ -1889,9 +1896,11 @@ $("#laneAnim").addEventListener("pointerdown", (e) => {
   const up = () => {
     window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up);
     if (moved) { changed(); return; }
-    S.selAnim = S.selAnim === a.id && S.tab === "t-anim" ? null : a.id;
+    const tab = a.kind === "escena" ? "t-asist" : "t-anim";
+    S.selAnim = S.selAnim === a.id && S.tab === tab ? null : a.id;
     if (S.selAnim) seek(+a.start + Math.min(0.9, a.dur / 2));
-    renderTimeline(); showTab("t-anim");
+    if (a.kind === "escena") S.scTab = "escenas";
+    renderTimeline(); showTab(tab);
   };
   window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up);
 });
@@ -1979,7 +1988,7 @@ function showMadeSummary() {
   ];
   let card = $("#madeCard"); if (card) card.remove();
   card = document.createElement("div"); card.id = "madeCard"; card.className = "made glass";
-  card.innerHTML = `<div class="made-h"><b>✦ Tu video está listo</b><button class="upd-x" aria-label="Cerrar">×</button></div>
+  card.innerHTML = `<div class="made-h"><b>Tu video está listo</b><button class="upd-x" aria-label="Cerrar">×</button></div>
     <div class="made-facts">${facts.map(([v, l]) => `<span><b>${v}</b><small>${l}</small></span>`).join("")}</div>
     ${P.madeNotes && P.madeNotes.prompt ? `<p class="fine made-ask">${P.madeNotes.understood.length ? `<b>De lo que pediste:</b> ${P.madeNotes.understood.map(esc).join(" · ")}.` : "No reconocí instrucciones concretas en lo que escribiste; prueba con frases como «ritmo rápido», «subtítulos amarillos» o «que dure 1 minuto»."}</p>` : ""}
     <p class="fine">${look ? `Look «${esc(look)}»` : ""}${tr ? ` · transición «${esc(tr)}»` : ""}${st.subtitles ? " · subtítulos" : ""}. Todo está en la línea de tiempo: toca cualquier parte para cambiarla.</p>
@@ -2147,51 +2156,144 @@ $("#linkGo").addEventListener("click", async () => {
 });
 
 /* ---------------------------------------------------------------- paneles que se pueden agrandar */
-const LAYOUT_KEY = "rs-layout";
+const LAYOUT_KEY = "rs-layout2";
 let layout = {};
 try { layout = JSON.parse(localStorage.getItem(LAYOUT_KEY) || "{}") || {}; } catch (_) {}
-const MIN_CENTER = 700;
 function applyLayout() {
-  const app = $("#app"), st = $(".stage");
-  // si la ventana se achica, los paneles laterales ceden espacio para que nada se encime
-  const room = innerWidth - 40 - MIN_CENTER;
-  if (layout.side && layout.insp && layout.side + layout.insp > room) { const f = Math.max(0.5, room / (layout.side + layout.insp)); layout.side = Math.max(170, Math.round(layout.side * f)); layout.insp = Math.max(300, Math.round(layout.insp * f)); }
-  else if (layout.insp && layout.insp + 236 > room) layout.insp = Math.max(300, room - 236);
-  else if (layout.side && layout.side + 404 > room) layout.side = Math.max(170, room - 404);
-  if (layout.side || layout.insp) {
-    const cs = getComputedStyle(app).gridTemplateColumns.split(" ");
-    app.style.gridTemplateColumns = `${layout.side ? layout.side + "px" : cs[0]} minmax(0, 1fr) ${layout.insp ? layout.insp + "px" : cs[2]}`;
-  } else app.style.gridTemplateColumns = "";
-  st.style.gridTemplateRows = layout.tl ? `minmax(0, 1fr) ${layout.tl}px` : "";
+  const app = $("#app");
+  const p = Math.round(clamp(layout.panel || 344, 280, Math.max(280, Math.min(640, innerWidth - 480))));
+  const t = Math.round(clamp(layout.tl || 252, 170, Math.max(170, innerHeight * 0.6)));
+  app.style.setProperty("--panel-w", p + "px"); app.style.setProperty("--tl-h", t + "px");
   placeResizers();
 }
 function saveLayout() { try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout)); } catch (_) {} }
 const rz = {};
-["side", "insp", "tl"].forEach((k) => { const d = document.createElement("div"); d.className = "rz rz-" + k; d.title = "Arrastra para cambiar el tamaño · doble clic para volver al original"; document.body.appendChild(d); rz[k] = d; });
+["panel", "tl"].forEach((k) => { const d = document.createElement("div"); d.className = "rz rz-" + k; d.title = "Arrastra para cambiar el tamaño"; document.body.appendChild(d); rz[k] = d; });
 function placeResizers() {
-  const sb = $(".sidebar").getBoundingClientRect(), ins = $(".inspector").getBoundingClientRect(), vw = $("#viewer").getBoundingClientRect(), tlr = $("#timeline").getBoundingClientRect();
-  Object.assign(rz.side.style, { left: sb.right + "px", top: sb.top + "px", height: sb.height + "px", width: "10px" });
-  Object.assign(rz.insp.style, { left: ins.left - 10 + "px", top: ins.top + "px", height: ins.height + "px", width: "10px" });
-  Object.assign(rz.tl.style, { left: vw.left + "px", top: vw.bottom + "px", width: vw.width + "px", height: Math.max(4, tlr.top - vw.bottom) + "px" });
+  const pn = $(".panels").getBoundingClientRect(), tlr = $("#timeline").getBoundingClientRect(), off = $("#app").classList.contains("guiding") || document.body.classList.contains("at-home");
+  rz.panel.hidden = rz.tl.hidden = off;
+  Object.assign(rz.panel.style, { left: pn.right - 3 + "px", top: pn.top + "px", height: pn.height + "px", width: "6px" });
+  Object.assign(rz.tl.style, { left: "0", top: tlr.top - 3 + "px", width: "100%", height: "6px" });
 }
-function afterLayout() { placeResizers(); sizeScreen(); if (S.P) { renderTimeline(); drawFrame(); } placeSelTools(); queueGliders(false); }
-for (const k of ["side", "insp", "tl"]) {
+function afterLayout() { placeResizers(); sizeScreen(); if (S.P) { renderTimeline(); drawFrame(); } placeSelTools(); }
+for (const k of ["panel", "tl"]) {
   rz[k].addEventListener("pointerdown", (e) => {
     e.preventDefault(); rz[k].setPointerCapture(e.pointerId); document.body.classList.add("resizing", "resizing-" + (k === "tl" ? "v" : "h"));
-    const x0 = e.clientX, y0 = e.clientY, side0 = $(".sidebar").offsetWidth, insp0 = $(".inspector").offsetWidth, tl0 = $("#timeline").offsetHeight;
-    const mv = (ev) => {
-      const room = innerWidth - 40 - MIN_CENTER;
-      if (k === "side") layout.side = Math.round(clamp(side0 + ev.clientX - x0, 170, Math.max(170, Math.min(420, room - insp0))));
-      if (k === "insp") layout.insp = Math.round(clamp(insp0 - (ev.clientX - x0), 300, Math.max(300, Math.min(720, room - side0))));
-      if (k === "tl") layout.tl = Math.round(clamp(tl0 - (ev.clientY - y0), 150, innerHeight * 0.62));
-      applyLayout(); afterLayout();
-    };
+    const x0 = e.clientX, y0 = e.clientY, p0 = $(".panels").offsetWidth, t0 = $("#timeline").offsetHeight;
+    const mv = (ev) => { if (k === "panel") layout.panel = p0 + ev.clientX - x0; else layout.tl = t0 - (ev.clientY - y0); applyLayout(); afterLayout(); };
     const up = () => { rz[k].removeEventListener("pointermove", mv); rz[k].removeEventListener("pointerup", up); document.body.classList.remove("resizing", "resizing-h", "resizing-v"); saveLayout(); };
     rz[k].addEventListener("pointermove", mv); rz[k].addEventListener("pointerup", up);
   });
   rz[k].addEventListener("dblclick", () => { delete layout[k]; saveLayout(); applyLayout(); afterLayout(); });
 }
-window.addEventListener("resize", () => requestAnimationFrame(() => { if (layout.side || layout.insp) applyLayout(); else placeResizers(); }));
+window.addEventListener("resize", () => requestAnimationFrame(applyLayout));
+
+/* ---------------------------------------------------------------- menú de ajustes */
+$("#menuBtn").addEventListener("click", (e) => { e.stopPropagation(); $("#appMenu").hidden = !$("#appMenu").hidden; });
+document.addEventListener("pointerdown", (e) => { if (!e.target.closest(".menuwrap")) $("#appMenu").hidden = true; });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("#appMenu").hidden = true; });
+$("#appMenu").addEventListener("click", (e) => { if (e.target.closest("#iaBtn, #newsBtn")) $("#appMenu").hidden = true; });
+
+/* ---------------------------------------------------------------- inteligencia artificial */
+async function loadIA() { try { S.ia = await api("GET", "/api/ia"); } catch (_) {} return S.ia; }
+async function openIA() {
+  const c = await loadIA(); if (!c) return toast("No pude leer los ajustes.");
+  $(`#iaEngine [value="${c.engine}"]`).checked = true; $("#iaClaude").hidden = c.engine !== "claude";
+  $("#iaKey").value = ""; $("#iaKey").placeholder = c.has_key ? `Guardada (termina en ${c.key_hint.slice(1)})` : "sk-ant-…";
+  $("#iaModel").innerHTML = Object.entries(c.models).map(([k, l]) => `<option value="${k}" ${k === c.claude_model ? "selected" : ""}>${esc(l)}</option>`).join("");
+  $("#iaImg").value = c.images; $("#iaErr").hidden = true; $("#iaDlg").showModal();
+}
+$("#iaBtn").addEventListener("click", openIA);
+$("#iaEngine").addEventListener("change", (e) => { $("#iaClaude").hidden = e.target.value !== "claude"; });
+$("#iaSave").addEventListener("click", async () => {
+  const b = $("#iaSave"), engine = $("#iaEngine input:checked").value, key = $("#iaKey").value.trim(), er = $("#iaErr");
+  er.hidden = true; b.disabled = true; b.textContent = engine === "claude" ? "Comprobando la clave…" : "Guardando…";
+  try {
+    if (engine === "claude") {
+      if (!key && !S.ia.has_key) throw new Error("Pega tu clave de API.");
+      const t = await api("POST", "/api/ia/test", { key, model: $("#iaModel").value });
+      if (!t.ok) throw new Error(t.error);
+    }
+    const d = { engine, claude_model: $("#iaModel").value, images: $("#iaImg").value }; if (key) d.claude_key = key;
+    await api("POST", "/api/ia", d); await loadIA(); $("#iaDlg").close(); if (S.tab === "t-asist") renderAsist(); toast("Ajustes guardados");
+  } catch (x) { er.textContent = x.message; er.hidden = false; }
+  b.disabled = false; b.textContent = "Guardar";
+});
+
+/* ---------------------------------------------------------------- asistente: chat y escenas */
+const LAYS = { palabra: "Texto", imagen: "Imagen", circulo: "Círculo", lluvia: "Repetida" };
+const ESTS = { papel: "Papel", negro: "Negro", rojo: "Rojo", video: "Sobre el video" };
+S.asJob = null; S.scTab = "chat";
+const sceneThumb = (x) => { const f = x.img ? String(x.img).split("/").pop() : ""; return `<span class="sth e-${x.estilo || "papel"}" ${f ? `style="background-image:url(/media/${S.P.id}/escena/${encodeURIComponent(f)})"` : ""}><b>${esc(x.text)}</b></span>`; };
+function renderAsist() {
+  const P = S.P, el = $("#t-asist"), chat = P.chat || [], sc = (P.anims || []).filter((a) => a.kind === "escena").sort((a, b) => a.start - b.start);
+  const draft = $("#asText") ? $("#asText").value : (S.asDraft || ""), focus = document.activeElement && document.activeElement.id === "asText";
+  const busy = S.asJob && S.asJob.pid === P.id;
+  const eng = S.ia ? (S.ia.active === "claude" ? "Claude" : "IA gratuita") : "";
+  if (!S.ia) loadIA().then(() => S.tab === "t-asist" && renderAsist());
+  const msgs = chat.map((m) => `<div class="msg ${m.who === "tu" ? "me" : ""}"><p>${esc(m.text)}</p>${(m.scenes || []).length ? `<div class="mscenes">${m.scenes.map((x) => `<button type="button" data-go="${x.id}" title="${esc(x.text)}">${sceneThumb(x)}</button>`).join("")}</div>` : ""}</div>`).join("");
+  const empty = `<div class="as-empty"><h3>Escribe cómo quieres tu video</h3><p>El asistente convierte lo que se dice en escenas animadas, sin cambiar las palabras. También hace ajustes, como «subtítulos amarillos» o «que dure 1 minuto».</p>
+    <div class="sugs">${["Arma escenas para todo el video, estilo papel, negro y un rojo", "Arma escenas sobre mi video, sin taparlo", "Ritmo más rápido y colores cálidos"].map((t) => `<button type="button" data-sug>${t}</button>`).join("")}</div></div>`;
+  const cur = sc.find((a) => a.id === S.selAnim);
+  const editor = cur ? `<div class="sc-ed"><div class="field"><label for="scText">Texto grande</label><input id="scText" class="textin" value="${esc(cur.text)}" maxlength="60"></div>
+      <div class="grid2"><div class="field"><label for="scSub">Antes</label><input id="scSub" class="textin" value="${esc(cur.sub || "")}" maxlength="80"></div><div class="field"><label for="scPost">Después</label><input id="scPost" class="textin" value="${esc(cur.post || "")}" maxlength="80"></div></div>
+      <div class="field"><label>Diseño</label><div class="seg" id="scLay">${Object.entries(LAYS).map(([k, l]) => `<button type="button" data-v="${k}" class="${(cur.layout || "palabra") === k ? "on" : ""}" ${k !== "palabra" && !cur.img ? "disabled title=\"Primero ponle una imagen\"" : ""}>${l}</button>`).join("")}</div></div>
+      <div class="field"><label>Fondo</label><div class="seg" id="scEst">${Object.entries(ESTS).map(([k, l]) => `<button type="button" data-v="${k}" class="${cur.estilo === k ? "on" : ""}">${l}</button>`).join("")}</div></div>
+      <div class="field"><label for="scQ">Imagen</label><input id="scQ" class="textin" placeholder="Qué buscar o generar, ej.: cafetería moderna">
+        <div class="row-btns"><button class="btn small" type="button" data-img="video">Cuadro del video</button><button class="btn small" type="button" data-img="foto">Buscar foto</button><button class="btn small" type="button" data-img="ia">Generar</button></div></div>
+      <div class="row-btns"><button class="btn small ghost" type="button" id="scAll">Usar este fondo en todas</button><button class="btn small ghost danger" type="button" id="scDel">Quitar escena</button></div></div>` : "";
+  const view = S.scTab === "escenas"
+    ? `<div class="scgrid">${sc.map((a) => `<button type="button" data-go="${a.id}" class="${a.id === S.selAnim ? "on" : ""}">${sceneThumb(a)}<i>${fmt(a.start)}</i></button>`).join("") || '<p class="fine">Todavía no hay escenas. Pídelas en Conversación.</p>'}</div>${editor}`
+    : `<div class="msgs" id="asMsgs">${msgs || empty}${busy ? `<div class="msg work"><span class="spin"></span><p id="asNow">${esc(S.asJob.msg || "Trabajando…")}</p></div>` : ""}</div>`;
+  el.innerHTML = `<div class="as-head"><div class="utabs"><button type="button" data-sc="chat" class="${S.scTab === "chat" ? "on" : ""}">Conversación</button><button type="button" data-sc="escenas" class="${S.scTab === "escenas" ? "on" : ""}">Escenas${sc.length ? ` (${sc.length})` : ""}</button></div></div>
+    <div class="as-body">${view}</div>
+    ${S.scTab === "chat" ? `<div class="as-foot"><textarea id="asText" rows="2" placeholder="Pide un cambio…">${esc(draft)}</textarea><div class="as-bar"><button type="button" class="lnk" id="asEng" title="Cambiar">${eng}</button><button type="button" class="btn primary small" id="asGo" ${busy ? "disabled" : ""}>Enviar</button></div></div>` : ""}`;
+  const M = $("#asMsgs"); if (M) M.scrollTop = 1e6;
+  const tx = $("#asText");
+  if (tx) { if (focus) { tx.focus(); tx.setSelectionRange(tx.value.length, tx.value.length); }
+    tx.oninput = () => (S.asDraft = tx.value);
+    tx.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendAsist(); } };
+    $("#asGo").onclick = sendAsist; $("#asEng").onclick = openIA; }
+  $$("#t-asist [data-sc]").forEach((b) => (b.onclick = () => { S.scTab = b.dataset.sc; renderAsist(); }));
+  $$("#t-asist [data-sug]").forEach((b) => (b.onclick = () => { S.asDraft = b.textContent; $("#asText").value = b.textContent; $("#asText").focus(); }));
+  $$("#t-asist [data-go]").forEach((b) => (b.onclick = () => { const a = (P.anims || []).find((x) => x.id === b.dataset.go); if (!a) return toast("Esa escena ya fue reemplazada."); S.selAnim = a.id; S.scTab = "escenas"; seek(+a.start + Math.min(1.2, a.dur * 0.6)); renderAsist(); renderTimeline(); }));
+  if (!cur) return;
+  const bindT = (id, k) => { const i = $(id); if (!i) return; i.onfocus = () => pushHistory(); i.oninput = () => { cur[k] = i.value; scheduleSave(); renderTimeline(); drawFrame(); }; };
+  bindT("#scText", "text"); bindT("#scSub", "sub"); bindT("#scPost", "post");
+  const segv = (id, k) => { const g = $(id); if (g) g.onclick = (e) => { const b = e.target.closest("button"); if (!b || b.disabled) return; pushHistory(); cur[k] = b.dataset.v; changed(); }; };
+  segv("#scLay", "layout"); segv("#scEst", "estilo");
+  if ($("#scDel")) $("#scDel").onclick = () => { pushHistory(); P.anims = P.anims.filter((x) => x.id !== cur.id); S.selAnim = null; changed(); };
+  if ($("#scAll")) $("#scAll").onclick = () => { pushHistory(); sc.forEach((a) => (a.estilo = cur.estilo)); changed(); toast("Fondo aplicado a todas las escenas"); };
+  $$("#t-asist [data-img]").forEach((b) => (b.onclick = async () => {
+    const q = $("#scQ").value.trim(), src = b.dataset.img, pid = P.id;
+    if (src !== "video" && !q) { $("#scQ").focus(); return toast("Escribe qué quieres ver en la imagen."); }
+    $$("#t-asist [data-img]").forEach((x) => (x.disabled = true)); b.textContent = src === "ia" ? "Generando…" : "Buscando…";
+    try {
+      await flushSave();
+      let j = await api("POST", `/api/projects/${pid}/scene-image`, { id: cur.id, source: src, query: q, t: S.outT });
+      while (j.status === "running") { await sleep(800); j = await api("GET", "/api/jobs/" + j.id); }
+      if (j.status === "error") throw new Error(j.error);
+      if (S.P && S.P.id === pid) await openProject(pid);
+    } catch (x) { toast("No pude cambiar la imagen: " + x.message, 6000); if (S.tab === "t-asist") renderAsist(); }
+  }));
+}
+async function sendAsist() {
+  const t = ($("#asText").value || "").trim(), pid = S.P && S.P.id; if (!t || !pid || S.asJob) return;
+  S.asJob = { pid, msg: "Enviando…" };
+  try {
+    await flushSave();
+    const r = await api("POST", `/api/projects/${pid}/asistente`, { text: t });
+    S.asDraft = ""; $("#asText").value = "";
+    let j = r.job; if (S.P && S.P.id === pid) { S.P.chat = r.project.chat; S.P.rev = r.project.rev; renderAsist(); }
+    while (j.status === "running") {
+      await sleep(900); j = await api("GET", "/api/jobs/" + j.id); S.asJob.msg = j.message;
+      const n = $("#asNow"); if (n) n.textContent = j.message;
+    }
+    S.asJob = null;
+    if (j.status === "error") toast("El asistente no pudo terminar: " + j.error, 7000);
+    if (S.P && S.P.id === pid) await openProject(pid);
+  } catch (x) { S.asJob = null; toast(x.message, 6000); if (S.tab === "t-asist" && S.P) renderAsist(); }
+}
 
 /* ---------------------------------------------------------------- pantalla de inicio */
 function hideSplash() {
@@ -2249,7 +2351,7 @@ setTimeout(hideSplash, 4500);
   if (id) await openProject(id); else await showHome();
   applyLayout(); sizeScreen(); hideSplash(); refreshAnimStatus();
   const ro = new ResizeObserver(() => { sizeScreen(); if (S.P) { renderTimeline(); drawFrame(); } placeResizers(); });
-  ro.observe($("#screenWrap")); ro.observe($("#timeline")); ro.observe($(".stage"));
+  ro.observe($("#screenWrap")); ro.observe($("#timeline"));
   requestAnimationFrame(tick);
   poll(); checkUpdate();
 })();

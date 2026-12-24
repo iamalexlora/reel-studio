@@ -38,6 +38,7 @@ KINDS = {
     "dato":    {"label": "Número que sube", "dur": 3.0, "pos": "centro", "text": "100", "sub": "clientes felices"},
     "ubicacion": {"label": "Ubicación", "dur": 3.5, "pos": "arriba", "text": "Tu ciudad", "sub": "Referencia del lugar"},
     "marcador": {"label": "Pin en la toma", "dur": 4.0, "pos": "centro", "text": "Tu lugar", "sub": "Referencia"},
+    "escena": {"label": "Escena completa", "dur": 2.5, "pos": "centro", "text": "Palabra", "sub": ""},
 }
 POSITIONS = ("arriba", "centro", "abajo")
 
@@ -221,7 +222,11 @@ def build_html(p: dict, a: dict, geo: dict, kit: dict) -> tuple[str, list[tuple[
     words = "".join(f'<span class="w"><span>{w}</span></span> ' for w in text.split())
     out = dur - 0.45
 
-    if kind == "titulo":
+    if kind == "escena":
+        import escenas
+        body, css, js, extra = escenas.build(p, a, geo, kit, acc, files)
+        files += extra
+    elif kind == "titulo":
         body = f'''<div id="a" class="c" style="top:{y:.0f}px"><div class="t">{words}</div><div class="bar"></div>
           {f'<div class="s">{sub}</div>' if sub else ''}</div>'''
         css = f'''.c{{position:absolute;left:50%;transform:translate(-50%,-50%);width:{maxw:.0f}px;text-align:center}}
@@ -379,7 +384,7 @@ window.__timelines["main"] = tl; tl.seek(0);
 
 
 def anim_key(p: dict, a: dict, geo: dict, fps: int, kit: dict) -> str:
-    raw = json.dumps([a.get(x) for x in ("kind", "text", "sub", "dur", "pos", "x", "y")] +
+    raw = json.dumps([a.get(x) for x in ("kind", "text", "sub", "dur", "pos", "x", "y", "img", "layout", "estilo", "head", "n", "post")] +
                      [geo["W"], geo["H"], fps, _accent(p, kit), kit.get("fontFile"), kit.get("id"), HF_VERSION, 2],
                      sort_keys=True, default=str)
     return hashlib.sha1(raw.encode()).hexdigest()[:16]

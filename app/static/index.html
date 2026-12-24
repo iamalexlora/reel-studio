@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es" data-theme="auto">
+<html lang="es" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
@@ -7,6 +7,7 @@
 <link rel="icon" type="image/png" href="/static/logo-64.png">
 <link rel="apple-touch-icon" href="/static/logo-256.png">
 <link rel="stylesheet" href="/static/styles.css">
+<link rel="stylesheet" href="/static/pro.css">
 </head>
 <body>
 <div class="backdrop" aria-hidden="true"></div>
@@ -25,10 +26,10 @@
   </div>
 </div>
 <div id="home" hidden>
- <div class="home-win glass">
+ <div class="home-win">
   <header class="home-top">
-    <div class="home-brand"><img src="/static/logo.svg" alt="" width="40" height="40"><div><b>Reel Studio</b><span>Tus videos, listos para redes</span></div></div>
-    <button class="btn magic big" id="homeNew" type="button">＋ Nuevo proyecto</button>
+    <div class="home-brand"><img src="/static/logo.svg" alt="" width="40" height="40"><div><b>Reel Studio</b><span>Editor de video</span></div></div>
+    <button class="btn magic big" id="homeNew" type="button">Nuevo proyecto</button>
   </header>
   <h2 class="home-h">Tus proyectos</h2>
   <div class="home-grid" id="homeGrid"></div>
@@ -36,42 +37,37 @@
 </div>
 <div id="app">
 
-  <!-- barra lateral -->
-  <aside class="sidebar glass">
-    <div class="brandrow" id="goHome" title="Ir a mis proyectos" role="button" tabindex="0"><img src="/static/logo.svg" alt="" width="30" height="30"><span>Reel Studio</span></div>
-    <button class="btn primary wide" id="newProjBtn">Nuevo proyecto</button>
-    <div class="side-h">Proyectos</div>
-    <nav id="projList" class="projlist" aria-label="Proyectos"></nav>
-    <div class="side-h">Líneas gráficas</div>
-    <nav id="brandList" class="brandlist" aria-label="Líneas gráficas"></nav>
-    <div class="side-foot">
-      <div class="seg tiny" id="themeSeg" title="Apariencia">
-        <button data-v="auto">Sistema</button><button data-v="dark">Oscuro</button><button data-v="light">Claro</button>
-      </div>
-      <button class="btn small update" id="updateBtn" hidden>Actualización disponible</button>
-      <button class="btn small" id="checkUpdBtn">Buscar actualizaciones</button>
-      <button class="btn small ghost" id="newsBtn">Novedades</button>
-    </div>
-  </aside>
-
   <!-- barra superior -->
-  <header class="toolbar glass">
+  <header class="toolbar">
+    <button class="home-btn" id="goHome" type="button" title="Mis proyectos"><img src="/static/logo.svg" alt="" width="22" height="22"><span>Proyectos</span></button>
+    <span class="sepv"></span>
     <input class="title" id="projTitle" aria-label="Nombre del proyecto" placeholder="Sin proyecto" disabled>
+    <div class="savestate" id="saveState" aria-live="polite"></div>
     <div class="jobchip" id="jobChip" hidden><span class="spin"></span><span id="jobText"></span></div>
     <div class="spacer"></div>
-    <div class="dur" id="durLabel"></div>
-    <div class="savestate" id="saveState" aria-live="polite"></div>
+    <button class="btn update" id="updateBtn" hidden>Actualización disponible</button>
     <div class="histbtns">
       <button class="hbtn" id="undoBtn" title="Deshacer (⌘Z)" aria-label="Deshacer" disabled><svg viewBox="0 0 24 24"><path d="M9 7H5V3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 7.5A8 8 0 1 1 4.2 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       <button class="hbtn" id="redoBtn" title="Rehacer (⇧⌘Z)" aria-label="Rehacer" disabled><svg viewBox="0 0 24 24"><path d="M15 7h4V3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M18.5 7.5A8 8 0 1 0 19.8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
     </div>
-    <button class="btn magic" id="makeBtn" disabled title="Un solo paso: limpia, arma, da color, pone subtítulos, música y animaciones">✦ Hacer mi video</button>
-    <button class="btn" id="assembleBtn" disabled title="Ordena los clips: voz como principal, el resto como apoyo o montaje">Armar video</button>
+    <button class="btn" id="makeBtn" disabled title="Limpia, ordena, da color y pone subtítulos, música y títulos en un solo paso">Hacer mi video</button>
+    <button class="btn" id="previewBtn" disabled title="Prepara el video con color, transiciones, títulos y música tal como va a salir">Vista previa final</button>
+    <button class="btn primary" id="exportBtn" disabled>Exportar</button>
+    <div class="menuwrap"><button class="hbtn" id="menuBtn" type="button" title="Ajustes" aria-label="Ajustes" aria-haspopup="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+      <div class="menu" id="appMenu" hidden>
+        <div class="menu-l">Apariencia</div>
+        <div class="seg" id="themeSeg"><button data-v="dark">Oscuro</button><button data-v="light">Claro</button><button data-v="auto">Sistema</button></div>
+        <hr>
+        <button type="button" id="iaBtn">Inteligencia artificial…</button>
+        <button type="button" id="checkUpdBtn">Buscar actualizaciones</button>
+        <button type="button" id="newsBtn">Novedades</button>
+      </div></div>
   </header>
+  <div hidden><nav id="projList"></nav><nav id="brandList"></nav><button id="newProjBtn"></button></div>
 
   <!-- escenario -->
   <main class="stage">
-    <section class="viewer glass" id="viewer">
+    <section class="viewer" id="viewer">
       <div class="screen-wrap" id="screenWrap">
         <div class="screen" id="screen">
           <video id="vA" playsinline preload="auto"></video>
@@ -86,7 +82,7 @@
         </div>
         <div class="dropzone" id="dropZone">
           <div class="guide">
-            <h1 id="dzTitle">Empecemos tu video</h1>
+            <h1 id="dzTitle">Nuevo video</h1>
             <p class="fine" id="dzText">Cuatro pasos y Reel Studio hace el resto: limpia, arma, da color, pone subtítulos y animaciones. Después cambias lo que quieras. Todo se procesa en tu computadora.</p>
             <div class="steps">
               <section class="step"><i>1</i><h3>Tus videos</h3><p class="fine">Tomas hablando, de dron o de cámara. Puedes elegir varios.</p>
@@ -123,7 +119,7 @@
                 <div class="row-f"><label for="gSubs">Subtítulos animados</label><input type="checkbox" class="switch" id="gSubs" checked></div>
                 <div class="row-f"><label for="gAnims">Animaciones (título y llamada final)</label><input type="checkbox" class="switch" id="gAnims" checked></div></section>
             </div>
-            <div class="gactions"><button class="btn magic big" type="button" id="gGo">✦ Hacer mi video</button>
+            <div class="gactions"><button class="btn magic big" type="button" id="gGo">Hacer mi video</button>
               <span class="gnote" id="gNote"></span><a href="#" id="gManual">o editar a mano</a></div>
           </div>
         </div>
@@ -139,18 +135,21 @@
       </div>
     </section>
 
-    <section class="timeline glass" id="timeline">
+    <section class="timeline" id="timeline">
       <div class="tl-bar">
-        <label class="btn small"><input type="file" id="addClips" accept="video/*,.mov,.mp4,.m4v,.mkv,.mts" multiple hidden>+ Videos</label>
-        <label class="btn small"><input type="file" id="addMusic" accept="audio/*,.mp3,.wav,.m4a,.aac" hidden>+ Música</label>
-        <button class="btn small" type="button" data-link="clip">+ Enlace</button>
-        <button class="btn small" type="button" id="addAnimBtn">+ Animación</button>
-        <span class="tl-hint" id="tlHint">Arrastra los clips para cambiar el orden. Clic en ◆ para cambiar la transición.</span>
+        <label class="btn small"><input type="file" id="addClips" accept="video/*,.mov,.mp4,.m4v,.mkv,.mts" multiple hidden>Agregar video</label>
+        <label class="btn small"><input type="file" id="addMusic" accept="audio/*,.mp3,.wav,.m4a,.aac" hidden>Agregar música</label>
+        <button class="btn small" type="button" data-link="clip">Desde un enlace</button>
+        <button class="btn small" type="button" id="addAnimBtn">Agregar título</button>
+        <span class="sepv"></span>
+        <button class="btn small" type="button" id="assembleBtn" disabled title="Ordena los clips: voz como principal, el resto como apoyo">Ordenar clips</button>
+        <button class="btn small" type="button" id="varBtn" title="Compara tu video con distintos estilos antes de decidir">Comparar estilos</button>
+        <span class="spacer"></span><span class="dur" id="durLabel"></span><span id="tlHint" hidden></span>
       </div>
       <div class="tl-scroll" id="tlScroll">
         <div class="tl-canvas" id="tlCanvas">
           <div class="tl-ruler" id="tlRuler"></div>
-          <div class="lane anim" id="laneAnim" data-label="Animación"></div>
+          <div class="lane anim" id="laneAnim" data-label="Títulos"></div>
           <div class="lane" id="laneBroll" data-label="Apoyo"></div>
           <div class="lane main" id="laneMain" data-label="Principal"></div>
           <div class="lane music" id="laneMusic" data-label="Música"></div>
@@ -161,21 +160,22 @@
   </main>
 
   <!-- inspector -->
-  <aside class="inspector glass">
+  <aside class="inspector">
     <div class="tabs" role="tablist" id="tabs">
-      <button role="tab" data-tab="t-texto" class="on">Texto</button>
-      <button role="tab" data-tab="t-clip">Clips</button>
-      <button role="tab" data-tab="t-anim">Animación</button>
-      <button role="tab" data-tab="t-color">Color</button>
-      <button role="tab" data-tab="t-audio">Audio</button>
-      <button role="tab" data-tab="t-estilo">Estilo</button>
-      <button role="tab" data-tab="t-marca">Marca</button>
-      <button role="tab" data-tab="t-formato">Formato</button>
-      <button role="tab" data-tab="t-ref">Referencia</button>
-      <button role="tab" data-tab="t-pedidos">Pedidos <span class="badge" id="reqBadge" hidden></span></button>
-      <button role="tab" data-tab="t-log">Actividad</button>
+      <button role="tab" data-tab="t-asist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9.5L5 19.5V16H4z"/><path d="M8 9.2h8M8 12.3h5"/></svg><span>Asistente</span></button>
+      <button role="tab" data-tab="t-clip"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="1.5"/><path d="M8 5v14M16 5v14M3.5 9.7H8M3.5 14.3H8M16 9.7h4.5M16 14.3h4.5"/></svg><span>Clips</span></button>
+      <button role="tab" data-tab="t-texto" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 10h14M5 14h9M5 18h6"/></svg><span>Texto</span></button>
+      <button role="tab" data-tab="t-estilo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="1.5"/><path d="M7 15.5h5M14 15.5h3M7 12.3h2.5M11.5 12.3H17"/></svg><span>Estilo</span></button>
+      <button role="tab" data-tab="t-anim"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7V5h14v2M12 5v14M9 19h6"/></svg><span>Títulos</span></button>
+      <button role="tab" data-tab="t-audio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10.5v3"/></svg><span>Audio</span></button>
+      <button role="tab" data-tab="t-color"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16"/><path d="M12 8h6.7M12 12h8M12 16h6.7"/></svg><span>Color</span></button>
+      <button role="tab" data-tab="t-formato"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v14h14M3 7h14v14"/></svg><span>Formato</span></button>
+      <button role="tab" data-tab="t-marca"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7.5 4v8L12 20l-7.500-4V8z"/><path d="M4.500 8L12 12l7.500-4M12 12v8"/></svg><span>Marca</span></button>
+      <button role="tab" data-tab="t-ref"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="7" width="12" height="12" rx="1.500"/><path d="M8.500 7V5h12v12h-5"/></svg><span>Referencia</span></button>
+      <button role="tab" data-tab="t-log"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.500V12l3 2"/></svg><span>Historial</span></button>
     </div>
     <div class="panels">
+      <div class="panel" id="t-asist" hidden></div>
       <div class="panel" id="t-texto"></div>
       <div class="panel" id="t-clip" hidden></div>
       <div class="panel" id="t-anim" hidden></div>
@@ -188,15 +188,10 @@
       <div class="panel" id="t-pedidos" hidden></div>
       <div class="panel" id="t-log" hidden></div>
     </div>
-    <div class="insp-foot">
-      <button class="btn" id="varBtn" title="Mira tu video con distintos estilos antes de decidir">Probar estilos</button>
-      <button class="btn" id="previewBtn" disabled title="Renderiza una versión rápida con color, transiciones y música exactos">Vista previa final</button>
-      <button class="btn primary" id="exportBtn" disabled>Exportar</button>
-    </div>
   </aside>
 </div>
 
-<div class="seltools glass" id="selTools" hidden>
+<div class="seltools" id="selTools" hidden>
   <button class="btn small" data-act="cut">Quitar</button>
   <button class="btn small" data-act="keep">Restaurar</button>
   <button class="btn small ghost" data-act="edit">Corregir</button>
@@ -261,7 +256,7 @@
     <div class="row-f"><label for="mAnims">Animaciones (título, frases clave, llamada)</label><input type="checkbox" class="switch" id="mAnims" checked></div>
     <div class="dlg-actions">
       <button class="btn ghost" value="cancel">Cancelar</button>
-      <button class="btn primary" type="button" id="mGo">✦ Hacer mi video</button>
+      <button class="btn primary" type="button" id="mGo">Hacer mi video</button>
     </div>
   </form>
 </dialog>
@@ -277,6 +272,25 @@
       <button class="btn ghost" value="cancel">Cancelar</button>
       <button class="btn primary" type="button" id="linkGo">Agregar</button>
     </div>
+  </form>
+</dialog>
+
+<dialog id="iaDlg" class="glass-dlg">
+  <form method="dialog" class="dlg small">
+    <h2>Inteligencia artificial</h2>
+    <div class="radio" id="iaEngine">
+      <label><input type="radio" name="iae" value="gratis"><span><b>Gratuita</b>No necesita cuenta. Usa servicios públicos: puede tardar uno o dos minutos y a veces estar saturada.</span></label>
+      <label><input type="radio" name="iae" value="claude"><span><b>Claude</b>Mejores resultados. Necesita una clave de API con saldo, que se paga aparte de Claude Pro o Max.</span></label>
+    </div>
+    <div id="iaClaude" hidden>
+      <div class="field"><label for="iaKey">Clave de API</label><input id="iaKey" class="textin" type="password" autocomplete="off" placeholder="sk-ant-…"></div>
+      <p class="fine">Se crea en platform.claude.com. Queda guardada solo en esta computadora.</p>
+      <div class="field"><label for="iaModel">Modelo</label><select id="iaModel"></select></div>
+    </div>
+    <div class="field"><label for="iaImg">Imágenes de las escenas</label><select id="iaImg"><option value="auto">Que elija el asistente</option><option value="video">Solo de mi video</option><option value="fotos">Fotos libres</option><option value="ia">Generadas con IA</option></select></div>
+    <p class="fine">Con cualquiera de las dos, se envía a internet el texto de lo que se dice en el video y lo que escribes. El video no sale de tu computadora.</p>
+    <p class="err" id="iaErr" hidden></p>
+    <div class="dlg-actions"><button class="btn ghost" value="cancel">Cancelar</button><button class="btn primary" type="button" id="iaSave">Guardar</button></div>
   </form>
 </dialog>
 
@@ -312,7 +326,7 @@
   </form>
 </dialog>
 
-<div class="toast glass" id="toast" role="status" hidden></div>
+<div class="toast" id="toast" role="status" hidden></div>
 <script src="/static/app.js"></script>
 </body>
 </html>

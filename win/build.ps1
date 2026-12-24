@@ -15,8 +15,9 @@ git archive --format=zip -o build\code.zip HEAD
 Expand-Archive build\code.zip -DestinationPath $rs
 Remove-Item -Recurse -Force "$rs\mac", "$rs\.github", "$rs\instalar.command", "$rs\start.sh", "$rs\stop.sh" -ErrorAction SilentlyContinue
 Set-Content -NoNewline -Encoding ascii "$rs\VERSION" $sha
+Set-Content -NoNewline -Encoding ascii "$rs\runtime\SHELL" $sha
 New-Item -ItemType Directory -Force "build\win\config" | Out-Null
-Set-Content -Encoding utf8 "build\win\config\update.json" "{`n `"repo`": `"$repo`",`n `"branch`": `"main`",`n `"token`": `"`"`n}"
+Set-Content -Encoding utf8 "build\win\config\update.json" "{`n `"repo`": `"$repo`",`n `"branch`": `"main`",`n `"token`": `"`",`n `"skipToken`": true`n}"
 
 Write-Host "▸ Python"
 $pyexe = (Get-Command python).Source

@@ -1,5 +1,19 @@
 [
  {
+  "v": "4.0",
+  "date": "24 dic 2026",
+  "title": "Interfaz nueva y asistente",
+  "items": [
+   "Interfaz rediseñada: secciones a la izquierda, video al centro y línea de tiempo a todo el ancho.",
+   "Asistente: escribe cómo quieres el video y arma escenas animadas con las palabras que se dicen.",
+   "Inteligencia artificial gratuita incluida, sin crear cuenta. Si tienes clave de API de Claude, puedes usarla en Ajustes.",
+   "Las escenas usan cuadros de tu video, fotos libres o imágenes generadas, y se cambian una por una.",
+   "Las actualizaciones ahora también renuevan el programa instalado, no solo el editor.",
+   "Corregido: los cambios en los títulos se guardan siempre.",
+   "Corregido: la línea de tiempo muestra la duración real cuando no se quitan los silencios."
+  ]
+ },
+ {
   "v": "3.3",
   "date": "12 nov 2026",
   "title": "Probar estilos",

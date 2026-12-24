@@ -607,11 +607,17 @@ class H(BaseHTTPRequestHandler):
                 return self.send_file(E.brand_dir(parts[1]) / Path(parts[2]).name)
             if parts[0] == "media" and len(parts) >= 3:
                 return self.media(parts, q)
+            if parts[:2] == ["api", "ia"]:
+                import ai
+                import escenas as SC
+                return self.send_json({**ai.public_conf(), "styles": SC.STYLE_LABEL, "layouts": SC.LAYOUT_LABEL})
             if parts[:2] == ["api", "anims"]:
                 import anims as A
                 return self.send_json({**A.status(), "kinds": A.KINDS, "vibes": {k: v["label"] for k, v in VIBES.items()}})
             if parts[0] == "anim" and len(parts) == 4:
                 return self.anim_page(parts[1], parts[2], parts[3], q)
+            if parts == ["api", "update", "progress"]:
+                return self.send_json(U.PROGRESS)
             if parts[:2] == ["api", "update"]:
                 now = time.time()
                 if now - _UPD["t"] > 50 or "force" in q:
@@ -683,6 +689,8 @@ class H(BaseHTTPRequestHandler):
             p = E.load(pid)
             f = p["settings"]["music"].get("file") if kind == "music" else (p.get("reference") or {}).get("file")
             return self.send_file(d / f) if f else self.send_json({"error": "no hay"}, 404)
+        if kind == "escena" and len(parts) == 4:
+            return self.send_file(d / "media" / "escenas" / Path(parts[3]).name)
         if kind == "file" and len(parts) == 4:
             return self.send_file(d / "media" / Path(parts[3]).name)
         if kind == "card" and len(parts) == 4:
@@ -697,21 +705,47 @@ class H(BaseHTTPRequestHandler):
         return self.send_json({"error": "no existe"}, 404)
 
     # ------------------------------------------------------------ POST
+    def _foreign(self) -> bool:
+        """Otra página web abierta en el navegador no puede darle órdenes al programa."""
+        o = self.headers.get("Origin")
+        if o and urlparse(o).hostname not in ("localhost", "127.0.0.1"):
+            self.send_json({"error": "origen no permitido"}, 403)
+            return True
+        return False
+
     def do_POST(self):
+        if self._foreign():
+            return
         parts, q = self.parts()
         try:
             if parts == ["api", "shutdown"]:
                 self.send_json({"ok": True})
                 threading.Timer(0.2, lambda: os._exit(0)).start()
                 return
+            if parts == ["api", "ia"]:
+                import ai
+                return self.send_json(ai.save_conf(self.body_json()))
+            if parts == ["api", "ia", "test"]:
+                import ai
+                b = self.body_json()
+                return self.send_json(ai.test_claude(b.get("key") or ai.load_conf()["claude_key"], b.get("model", "")))
             if parts == ["api", "anims", "install"]:
                 return self.send_json(install_anims())
             if parts == ["api", "update"]:
                 if any(j["status"] == "running" and j["kind"] in ("export", "preview") for j in JOBS.values()):
                     return self.send_json({"error": "Espera a que termine la exportación."}, 409)
+                c = U.cfg()
                 r = U.apply(log=lambda m: None)
-                self.send_json(r)
-                if r.get("updated"):
+                sh = U.shell_latest(c)
+                full = False
+                if sh:
+                    try:
+                        full = U.shell_apply(c, sh, server_pid=os.getpid())
+                    except Exception as ex:   # lo nuevo del editor ya quedó puesto; la ventana se reintenta después
+                        traceback.print_exc()
+                        r["warning"] = f"No se pudo renovar el programa instalado ({ex}). Se volverá a intentar."
+                self.send_json({**r, "updated": r["updated"] or full, "full": full})
+                if r["updated"] and not full:
                     threading.Timer(0.5, restart).start()
                 return
             if parts == ["api", "projects"]:
@@ -918,6 +952,27 @@ class H(BaseHTTPRequestHandler):
                                                                  f"· {r['codec']} ({r['duration']:.1f} s)."))
                 return r
             return self.send_json(run_job(j, work))
+        if action == "asistente":
+            import asistente as AS
+            text = (self.body_json().get("text") or "").strip()
+            if not text:
+                return self.send_json({"error": "Escríbele algo al asistente."}, 400)
+            for j0 in JOBS.values():
+                if j0["project"] == pid and j0["kind"] == "asistente" and j0["status"] == "running":
+                    return self.send_json({"error": "El asistente todavía está trabajando en tu pedido anterior."}, 409)
+            AS._say(pid, text, who="tu")
+            j = new_job("asistente", pid, "asistente")
+            run_job(j, lambda prog: AS.run(pid, text, prog))
+            return self.send_json({"job": j, "project": E.load(pid)})
+        if action == "scene-image":
+            import asistente as AS
+            b = self.body_json()
+            j = new_job("escena", pid, "imagen")
+            run_job(j, lambda prog: AS.change_image(pid, str(b.get("id")), str(b.get("source")), str(b.get("query") or "").strip(),
+                                                    float(b.get("t") or 0)))
+            return self.send_json(j)
+        if action == "chat-clear":
+            return self.send_json(E.update(pid, lambda p: p.update(chat=[])))
         if action == "requests":
             body = self.body_json()
             text = (body.get("text") or "").strip()

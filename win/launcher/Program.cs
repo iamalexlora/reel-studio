@@ -59,7 +59,6 @@ namespace ReelStudio
             var menu = new MenuStrip();
             var m = new ToolStripMenuItem("Reel Studio");
             m.DropDownItems.Add("Buscar actualizaciones…", null, (s, e) => CheckUpdates());
-            m.DropDownItems.Add("Token de GitHub…", null, (s, e) => Task.Run(() => AskToken(true)));
             m.DropDownItems.Add(new ToolStripSeparator());
             m.DropDownItems.Add("Abrir en el navegador", null, (s, e) => Open(EditorUrl));
             m.DropDownItems.Add("Mostrar carpeta de proyectos", null, (s, e) =>
@@ -137,8 +136,7 @@ namespace ReelStudio
 
                 if (!ServerUp())
                 {
-                    Status("Abriendo Reel Studio", "Buscando actualizaciones…");
-                    Run(Py, Q(Path.Combine(Root, "app", "updater.py")) + " apply", 180000);
+                    Status("Abriendo Reel Studio", "");   // las actualizaciones se avisan dentro del editor
                     StartServer();
                 }
                 for (int i = 0; i < 120; i++)

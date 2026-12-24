@@ -189,10 +189,12 @@ def shell_apply(c: dict, sh: dict, reopen=True, server_pid=0) -> bool:
             subprocess.run(["ditto", str(mnt / "Reel Studio.app"), str(new)], check=True, capture_output=True)
         finally:
             subprocess.run(["hdiutil", "detach", str(mnt)], capture_output=True)
-        try:
-            subprocess.run(["codesign", "--verify", "--deep", "--strict", str(new)], check=True, capture_output=True)
-        except Exception:
+        # el DMG le pone a la app una marca de Finder (ocultar ".app") que la firma no admite; solo se quita esa
+        subprocess.run(["xattr", "-d", "com.apple.FinderInfo", str(new)], capture_output=True)
+        v = subprocess.run(["codesign", "--verify", "--deep", "--strict", str(new)], capture_output=True, text=True)
+        if v.returncode:
             shutil.rmtree(new, ignore_errors=True)
+            print("codesign:", v.stderr.strip(), flush=True)
             raise RuntimeError("el programa descargado no pasó la comprobación")
         pkg.unlink()
         sc = tmp / "cambiar.sh"

@@ -14,6 +14,8 @@ mnt = tmp / "m"; mnt.mkdir()
 subprocess.run(["hdiutil", "attach", "-nobrowse", "-mountpoint", str(mnt), str(dmg)], check=True, capture_output=True)
 subprocess.run(["ditto", str(mnt / "Reel Studio.app"), str(app)], check=True)
 subprocess.run(["hdiutil", "detach", str(mnt)], capture_output=True)
+print("marcas:", subprocess.run(["xattr", "-l", str(app)], capture_output=True, text=True).stdout)
+print("firma tal como viene:", subprocess.run(["codesign", "--verify", "--deep", "--strict", str(app)], capture_output=True, text=True).stderr)
 ver = app / "Contents/Resources/reel-studio/VERSION"
 new = ver.read_text().strip()
 ver.write_text("vieja")

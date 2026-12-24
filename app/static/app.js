@@ -2355,7 +2355,7 @@ $("#appMenu").addEventListener("click", (e) => { if (e.target.closest("#iaBtn, #
 
 /* ---------------------------------------------------------------- inteligencia artificial */
 async function loadIA() { try { S.ia = await api("GET", "/api/ia"); } catch (_) {} paintIA(); return S.ia; }
-const iaName = () => (!S.ia ? "" : S.ia.active === "claude" ? "Claude · API" : S.ia.active === "plan" ? "Claude · mi cuenta" : "IA gratuita");
+const iaName = () => (!S.ia ? "" : S.ia.active === "gratis" ? "IA gratuita" : (S.ia.models[S.ia.claude_model] || "Claude").split(" (")[0]);
 function paintIA() {
   const b = $("#homeIA"); if (!b) return;
   b.classList.toggle("ok", !!S.ia && S.ia.active !== "gratis"); b.lastElementChild.textContent = !S.ia ? "Inteligencia artificial" : S.ia.chosen ? iaName() : "Elegir inteligencia artificial";
@@ -2375,7 +2375,7 @@ function watchSession() { clearInterval(iaPoll); iaPoll = setInterval(async () =
 async function openIA() {
   const c = await loadIA(); if (!c) return toast("No pude leer los ajustes.");
   $(`#iaEngine [value="${c.engine}"]`).checked = true; iaPanels(c.engine);
-  $("#iaModelP").innerHTML = Object.entries(c.models).map(([k, l]) => `<option value="${k}" ${k === c.claude_model ? "selected" : ""}>${esc(l.split(" (")[0])}</option>`).join("");
+  $("#iaModelP").innerHTML = Object.entries(c.models).map(([k, l]) => `<option value="${k}" ${k === (c.engine === "plan" ? c.claude_model : "claude-opus-5-6") ? "selected" : ""}>${esc(l)}</option>`).join("");
   checkSession(); $("#iaCancel").textContent = c.chosen ? "Cancelar" : "Ahora no";
   $("#iaKey").value = ""; $("#iaKey").placeholder = c.has_key ? `Guardada (termina en ${c.key_hint.slice(1)})` : "sk-ant-…";
   $("#iaModel").innerHTML = Object.entries(c.models).map(([k, l]) => `<option value="${k}" ${k === c.claude_model ? "selected" : ""}>${esc(l)}</option>`).join("");

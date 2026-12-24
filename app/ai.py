@@ -29,8 +29,10 @@ import engine as E
 
 CONF = E.HOME / "config" / "ia.json"
 UA = "ReelStudio/2 (+https://github.com/iamalexlora/reel-studio)"
-CLAUDE_MODELS = {"claude-haiku-5-5": "Claude Haiku (rápido y barato)",
-                 "claude-sonnet-5-5": "Claude Sonnet (mejor calidad)"}
+CLAUDE_MODELS = {"claude-opus-5-6": "Claude Opus 5.6 (el más capaz)",
+                 "claude-sonnet-5-6": "Claude Sonnet 5.6 (equilibrado)",
+                 "claude-haiku-5-5": "Claude Haiku 5.5 (el más rápido)"}
+OLD_MODELS = {"claude-sonnet-5-5": "claude-sonnet-5-6"}
 DEFAULTS = {"engine": "gratis", "claude_key": "", "claude_model": "claude-haiku-5-5", "images": "auto"}
 
 
@@ -40,7 +42,11 @@ def load_conf() -> dict:
         d = json.loads(CONF.read_text(encoding="utf-8"))
     except Exception:
         d = {}
-    return {**DEFAULTS, **{k: v for k, v in d.items() if k in DEFAULTS}}
+    c = {**DEFAULTS, **{k: v for k, v in d.items() if k in DEFAULTS}}
+    c["claude_model"] = OLD_MODELS.get(c["claude_model"], c["claude_model"])
+    if c["claude_model"] not in CLAUDE_MODELS:
+        c["claude_model"] = DEFAULTS["claude_model"]
+    return c
 
 
 def public_conf() -> dict:
@@ -124,7 +130,7 @@ def claude_code() -> str:
     return "" if f.lower().endswith((".cmd", ".bat", ".ps1")) else f
 
 
-def _claude_plan(model: str, system: str, messages: list[dict]) -> str:
+def _claude_plan(model: str, system: str, messages: list[dict], retry=True) -> str:
     exe = claude_code()
     if not exe:
         raise RuntimeError("No encuentro Claude Code en esta computadora. Instálalo o cambia a la IA gratuita.")
@@ -136,10 +142,10 @@ def _claude_plan(model: str, system: str, messages: list[dict]) -> str:
         with tempfile.TemporaryDirectory() as td:   # carpeta vacía y sin herramientas: solo responde texto
             sp = Path(td) / "instrucciones.txt"
             sp.write_text(system, encoding="utf-8")
-            r = subprocess.run([exe, "-p", "--output-format", "json", "--model", "haiku" if "haiku" in model else "sonnet",
+            r = subprocess.run([exe, "-p", "--output-format", "json", "--model", model if model in CLAUDE_MODELS else DEFAULTS["claude_model"],
                                 "--tools", "", "--strict-mcp-config", "--setting-sources", "", "--no-session-persistence",
                                 "--system-prompt-file", str(sp)],
-                               input=ask, capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=td, env=env, timeout=240, **kw)
+                               input=ask, capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=td, env=env, timeout=420, **kw)
     except subprocess.TimeoutExpired:
         raise RuntimeError("Claude tardó demasiado en responder. Prueba otra vez.")
     try:
@@ -151,6 +157,14 @@ def _claude_plan(model: str, system: str, messages: list[dict]) -> str:
         low = m.lower()
         if "login" in low or "logged" in low or "authenticat" in low or "oauth" in low:
             raise RuntimeError("Falta entrar con tu cuenta de Claude. Toca «Entrar con mi cuenta».")
+        if "model" in low or "update" in low:   # componente desactualizado: se pone al día y se intenta una vez más
+            if retry:
+                try:
+                    subprocess.run([exe, "update"], capture_output=True, timeout=300, stdin=subprocess.DEVNULL, env=env, **kw)
+                except Exception:
+                    pass
+                return _claude_plan(model, system, messages, retry=False)
+            raise RuntimeError(f"Tu cuenta no pudo usar {CLAUDE_MODELS.get(model, model).split(' (')[0]}: {m[:160]}. Prueba con otro modelo.")
         if "limit" in low:
             raise RuntimeError("Llegaste al límite de uso de tu plan de Claude. Espera a que se renueve o usa la IA gratuita.")
         raise RuntimeError("Claude no respondió (" + (m[:200] or "sin detalle") + ")")

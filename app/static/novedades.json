@@ -1,5 +1,13 @@
 [
  {
+  "v": "4.3",
+  "date": "24 dic 2026",
+  "title": "Opus 5.6 en el asistente",
+  "items": [
+   "Elige entre Claude Opus 5.6, Sonnet 5.6 y Haiku 5.5, tanto con tu cuenta como con clave de API."
+  ]
+ },
+ {
   "v": "4.2",
   "date": "24 dic 2026",
   "title": "Reel Studio ahora se llama Zenda",

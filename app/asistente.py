@@ -431,6 +431,6 @@ def run(pid: str, text: str, prog=lambda f, m="": None) -> dict:
                   f"Asistente: {len(new)} escenas animadas ({S.STYLE_LABEL[est].lower()}).")
     E.update(pid, apply)
     _say(pid, f"Coloqué {len(new)} escenas, una por frase, y apagué los subtítulos para que el texto no se repita. "
-              + (f"También oculté {box['off']} títulos que quedaban encima; siguen en Títulos por si los quieres. " if box["off"] else "")
+              + ("También oculté los títulos que quedaban encima; siguen en la sección Títulos por si los quieres. " if box["off"] else "")
               + "Toca una escena para cambiarla.")
     return {"escenas": len(new), "motor": engine_used}

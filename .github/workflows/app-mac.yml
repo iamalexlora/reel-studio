@@ -12,13 +12,16 @@ on:
       publicar:
         type: boolean
         default: false
+      maquina:
+        type: string
+        default: macos-15
 
 permissions:
   contents: write
 
 jobs:
   dmg:
-    runs-on: macos-15
+    runs-on: ${{ inputs.maquina || 'macos-15' }}
     steps:
       - uses: actions/checkout@v4
         with:

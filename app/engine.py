@@ -1,4 +1,4 @@
-"""Montara — motor de edición (v2, multiclip).
+"""Zenda — motor de edición (v2, multiclip).
 
 Un proyecto tiene varios clips. Los clips "principales" forman la secuencia (con su voz),
 los de "apoyo" (b-roll) se superponen encima. Encima de todo: color, transiciones, música,
@@ -384,14 +384,14 @@ def slug(text: str) -> str:
 
 
 def exports_root() -> Path:
-    """Carpeta donde salen los videos: Películas/Montara en la Mac o Videos/Montara en Windows."""
+    """Carpeta donde salen los videos: Películas/Zenda en la Mac o Videos/Zenda en Windows."""
     if os.environ.get("REEL_EXPORTS"):
         return Path(os.environ["REEL_EXPORTS"])
     if os.environ.get("REEL_HOME"):
         return HOME / "exportados"
     base = Path.home() / ("Videos" if IS_WIN else "Movies")
     old = base / "Reel Studio"   # nombre anterior del programa: quien ya tenía videos ahí los sigue encontrando
-    return old if old.is_dir() else base / "Montara"
+    return old if old.is_dir() else base / "Zenda"
 
 
 def export_dirs(p: dict) -> list[Path]:

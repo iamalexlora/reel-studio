@@ -1,4 +1,4 @@
-"""Inteligencia artificial de Montara.
+"""Inteligencia artificial de Zenda.
 
 Por defecto usa servicios gratuitos que no piden cuenta ni instalar nada:
   - texto: Pollinations (carril anónimo) y, de respaldo, AI Horde (voluntarios)

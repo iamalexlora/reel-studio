@@ -1,4 +1,4 @@
-"""Montara — servidor local. Abre http://localhost:8765"""
+"""Zenda — servidor local. Abre http://localhost:8765"""
 from __future__ import annotations
 
 import json
@@ -211,7 +211,7 @@ def import_link(pid: str, url: str, as_: str) -> dict:
         try:
             import yt_dlp
         except ImportError:
-            raise RuntimeError("Falta el componente para bajar enlaces. Actualiza Montara y vuelve a intentar.")
+            raise RuntimeError("Falta el componente para bajar enlaces. Actualiza Zenda y vuelve a intentar.")
         d = E.project_dir(pid)
         tmp = d / "work" / "descargas" / uuid.uuid4().hex[:8]
         tmp.mkdir(parents=True, exist_ok=True)
@@ -1138,7 +1138,7 @@ def main():
     srv = ThreadingHTTPServer(("127.0.0.1", PORT), H)
     srv.daemon_threads = True
     url = f"http://localhost:{PORT}"
-    print(f"Montara listo en {url}  (proyectos en {E.PROJECTS_DIR})", flush=True)
+    print(f"Zenda listo en {url}  (proyectos en {E.PROJECTS_DIR})", flush=True)
     if "--open" in sys.argv:
         threading.Timer(0.6, lambda: webbrowser.open(url)).start()
     try:

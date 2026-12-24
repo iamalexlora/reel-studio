@@ -1,4 +1,4 @@
-/* Montara v2 — interfaz */
+/* Zenda v2 — interfaz */
 "use strict";
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -41,7 +41,7 @@ function upload(url, file, onProg) {
   });
 }
 
-const MARK = '<svg viewBox="300 216 520 592" class="mk"><g transform="translate(-6 2)" stroke-width="30" stroke-linejoin="round"><polygon class="mk-l" points="350,262 556,382 496,672 350,758"/><polygon class="mk-r" points="630,425 780,512 588,624"/></g></svg>';
+const MARK = '<svg viewBox="202 320 620 384" class="mk"><g class="mk-l"><rect x="202" y="320" width="384" height="384" rx="20"/><rect x="606" y="320" width="216" height="216" rx="20"/><rect x="606" y="556" width="48" height="148" rx="20"/></g><rect class="mk-r" x="674" y="556" width="148" height="148" rx="20"/><g class="mk-c"><rect class="c1" x="566" y="320" width="60" height="384"/><rect class="c2" x="586" y="516" width="236" height="60"/><rect class="c3" x="634" y="556" width="60" height="148"/></g></svg>';
 /* ---------------------------------------------------------------- tema */
 const mq = window.matchMedia("(prefers-color-scheme: light)");
 function applyTheme(t) {
@@ -1614,7 +1614,7 @@ function renderFormato() {
 function renderRef() {
   const P = S.P, ref = P.reference, box = $("#t-ref");
   if (!ref) {
-    box.innerHTML = `<div class="tip">Sube un video que te guste (un reel de otra cuenta, un anuncio, un video de un filmmaker). Montara mide su ritmo de cortes, su color y su formato, y puede aplicarlos a tu proyecto.</div>
+    box.innerHTML = `<div class="tip">Sube un video que te guste (un reel de otra cuenta, un anuncio, un video de un filmmaker). Zenda mide su ritmo de cortes, su color y su formato, y puede aplicarlos a tu proyecto.</div>
       <label class="btn primary"><input type="file" id="refIn" accept="video/*" hidden>Subir video de referencia</label>`;
     $("#refIn").onchange = (e) => e.target.files[0] && addReference(e.target.files[0]);
     return;
@@ -1635,14 +1635,14 @@ function renderRef() {
       <p class="fine">Describe qué armar con tus clips usando esta referencia como guía. Claude lo lee junto con la referencia y arma el video.</p>
       <textarea id="refPrompt" placeholder="Ej.: un reel de 30 s para el cliente, empieza con la toma de dron más llamativa, ritmo rápido como la referencia, el texto clave en el segundo 3 y cierra con el logo">${esc(ref.prompt || "")}</textarea>
       <button class="btn primary wide" id="refSend" style="margin-top:8px">Armar con la referencia y estas instrucciones</button>
-      <p class="fine">Luego dile a Claude en el chat: <b>«revisa mis pedidos de Montara»</b>.</p></div>`;
+      <p class="fine">Luego dile a Claude en el chat: <b>«revisa mis pedidos de Zenda»</b>.</p></div>`;
   $("#refPrompt").oninput = (e) => { ref.prompt = e.target.value; scheduleSave(); };
   $("#refSend").onclick = async () => {
     const t = $("#refPrompt").value.trim();
     if (!t) { toast("Escribe primero cómo quieres el video."); return; }
     await flushSave();
     S.P = await api("POST", `/api/projects/${P.id}/requests`, { text: t, kind: "referencia" });
-    render(); toast("Listo. Ahora dile a Claude: «revisa mis pedidos de Montara».", 5000);
+    render(); toast("Listo. Ahora dile a Claude: «revisa mis pedidos de Zenda».", 5000);
   };
   $("#refIn").onchange = (e) => e.target.files[0] && addReference(e.target.files[0]);
   $("#refDel").onclick = async () => { await flushSave(); S.P = await api("DELETE", `/api/projects/${P.id}/reference`); render(); };
@@ -1806,7 +1806,7 @@ async function runUpdate() {
   document.body.classList.add("updating"); showUpdPill();
   const ov = document.createElement("div"); ov.className = "updov";
   ov.innerHTML = '<div class="upd-card glass"><div class="upd-orb"><img src="/static/logo.svg" alt=""><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" class="trk"/><circle cx="60" cy="60" r="54" class="arc" id="updArc"/></svg></div>' +
-    '<h2>Actualizando Montara</h2><p id="updStep">Guardando tu trabajo…</p><ol class="upd-steps"><li class="on">Guardar</li><li>Descargar</li><li>Instalar</li><li>Abrir</li></ol></div>';
+    '<h2>Actualizando Zenda</h2><p id="updStep">Guardando tu trabajo…</p><ol class="upd-steps"><li class="on">Guardar</li><li>Descargar</li><li>Instalar</li><li>Abrir</li></ol></div>';
   document.body.appendChild(ov); requestAnimationFrame(() => ov.classList.add("show"));
   const arc = ov.querySelector("#updArc"), steps = ov.querySelectorAll(".upd-steps li");
   let pct = 0, target = 8;
@@ -1820,7 +1820,7 @@ async function runUpdate() {
     step(1, "Descargando la versión nueva…", 55);
     const pr = setInterval(async () => { try { const x = await api("GET", "/api/update/progress"); if (x.step) { target = Math.max(target, x.pct); $("#updStep").textContent = x.step; } } catch (_) {} }, 700);
     let r; try { r = await api("POST", "/api/update"); } finally { clearInterval(pr); }
-    if (r.full) { step(3, "Montara se cierra y vuelve a abrir solo, ya actualizado.", 100); return; }
+    if (r.full) { step(3, "Zenda se cierra y vuelve a abrir solo, ya actualizado.", 100); return; }
     if (!r.updated) { step(3, "Ya tienes la última versión.", 100); updInfo = null; $("#updateBtn").hidden = true; await sleep(900); ov.remove(); document.body.classList.remove("updating"); return; }
     step(2, "Instalando mejoras…", 85);
     await sleep(600);
@@ -1829,7 +1829,7 @@ async function runUpdate() {
       await sleep(400);
       try { const h = await fetch("/api/health", { cache: "no-store" }); if (h.ok) { target = 100; await sleep(350); location.reload(); return; } } catch (_) {}
     }
-    fail("La versión nueva se instaló pero tardó en abrir. Cierra y vuelve a abrir Montara.");
+    fail("La versión nueva se instaló pero tardó en abrir. Cierra y vuelve a abrir Zenda.");
   } catch (e) { fail("No se pudo actualizar: " + e.message); }
 }
 $("#updateBtn").addEventListener("click", () => openUpdDlg(updInfo));
@@ -1984,7 +1984,7 @@ function renderAnim() {
   const kinds = Object.keys(ANIM_LABEL).filter((k) => k !== "escena").map((k) => `<button class="akind" data-add="${k}">${ANIM_ICON[k]}<span>${ANIM_LABEL[k]}</span></button>`).join("");
   const engine = !st ? "" : st.ready ? "" : st.installing
     ? `<div class="note"><span class="spin"></span> Activando el motor de animaciones… (solo esta vez)</div>`
-    : `<div class="note">Las animaciones se ven aquí al instante. Para exportarlas, Montara descarga su motor una sola vez (unos 150 MB). <button class="btn small" id="animInstall">Activar ahora</button></div>`;
+    : `<div class="note">Las animaciones se ven aquí al instante. Para exportarlas, Zenda descarga su motor una sola vez (unos 150 MB). <button class="btn small" id="animInstall">Activar ahora</button></div>`;
   const card = (a) => {
     const open = S.selAnim === a.id;
     const subLabel = a.kind === "nombre" ? "Cargo" : a.kind === "ubicacion" ? "Referencia" : a.kind === "dato" ? "Texto debajo" : a.kind === "titulo" ? "Subtítulo (opcional)" : "";

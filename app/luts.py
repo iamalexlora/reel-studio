@@ -1,7 +1,7 @@
 """LUTs y material en log.
 
 - Conversión de cámara (Sony, Canon, Panasonic, Fujifilm, Nikon, DJI, iPhone) a Rec.709 con las fórmulas públicas de cada marca.
-- LUTs de estilo incluidos, hechos para Montara.
+- LUTs de estilo incluidos, hechos para Zenda.
 - LUTs propios (.cube) del usuario, guardados en config/luts para que las actualizaciones no los toquen.
 """
 from __future__ import annotations
@@ -98,7 +98,7 @@ CAM = {
 }
 
 
-# ---------------------------------------------------------------- LUTs de estilo incluidos (hechos para Montara)
+# ---------------------------------------------------------------- LUTs de estilo incluidos (hechos para Zenda)
 def _curve(x, pts):
     """Curva suave que pasa por los puntos (interpolación monótona)."""
     np = _np()

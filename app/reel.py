@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Montara — línea de comandos para que Claude edite proyectos (v2, multiclip).
+"""Zenda — línea de comandos para que Claude edite proyectos (v2, multiclip).
 Los cambios aparecen solos en la app abierta (se recarga cada 2 s).
 
 PROYECTO
@@ -218,7 +218,7 @@ def main():
     cmd = args.cmd
 
     if cmd == "estado":
-        print("Servidor:", "corriendo en http://localhost:8765" if server_up() else "apagado (abre la app Montara)")
+        print("Servidor:", "corriendo en http://localhost:8765" if server_up() else "apagado (abre la app Zenda)")
         print("Proyectos en:", E.PROJECTS_DIR)
         return
     if cmd == "lista":
@@ -231,7 +231,7 @@ def main():
         return
     if cmd == "nuevo":
         if not server_up():
-            sys.exit("Montara no está abierto. Ábrelo (o ejecuta ~/ReelStudio/start.sh) y repite.")
+            sys.exit("Zenda no está abierto. Ábrelo (o ejecuta ~/ReelStudio/start.sh) y repite.")
         r = api("POST", "/api/import", {"path": args.ruta, "name": args.nombre, "project": args.proyecto}, timeout=900)
         if "error" in r:
             sys.exit(r["error"])

@@ -22,15 +22,15 @@ jobs:
       - name: Construir la app y el DMG
         run: bash mac/build.sh
       - name: Probar la actualización completa
-        run: python3 mac/prueba_actualizar.py dist/Montara.dmg
+        run: python3 mac/prueba_actualizar.py dist/Zenda.dmg
       - name: Publicar en Releases
         if: github.ref_name == 'mac'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          (cd dist && zip -q -9 Montara-Mac.zip Montara.dmg)
+          (cd dist && zip -q -9 Zenda-Mac.zip Zenda.dmg)
           gh release delete app --yes --cleanup-tag || true
-          gh release create app dist/Montara.dmg dist/Montara-Mac.zip \
-            --target "${{ github.sha }}" --title "Montara para Mac" \
-            --notes "Abre el DMG y arrastra Montara a Aplicaciones. El programa avisa cuando hay una versión nueva. Build: ${{ github.sha }}" \
+          gh release create app dist/Zenda.dmg dist/Zenda-Mac.zip \
+            --target "${{ github.sha }}" --title "Zenda para Mac" \
+            --notes "Abre el DMG y arrastra Zenda a Aplicaciones. El programa avisa cuando hay una versión nueva. Build: ${{ github.sha }}" \
             --latest

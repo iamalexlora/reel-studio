@@ -2,12 +2,13 @@
  {
   "v": "4.1",
   "date": "24 dic 2026",
-  "title": "Reel Studio ahora se llama Montara",
+  "title": "Reel Studio ahora se llama Zenda",
   "items": [
    "Nombre, logo, animación y sonido de entrada nuevos. Tus proyectos y ajustes siguen igual.",
    "Material en log: convierte a color normal lo grabado con Sony (S-Log2 y S-Log3), Canon, Panasonic, Fujifilm, Nikon, DJI D-Log y Apple Log. Cada video se revisa por separado y, si la cámara lo dejó anotado, se elige solo.",
    "11 LUTs de estilo incluidos, y puedes agregar tus archivos .cube.",
    "Formatos nuevos: Open Gate 3:2 y Cine 2.39:1.",
+   "Asistente con tu plan de Claude: si pagas Claude Pro o Max, puedes usarlo a través de Claude Code sin pagar una clave de API.",
    "Liquid Glass: enciéndelo en Ajustes, dentro de Apariencia."
   ]
  },

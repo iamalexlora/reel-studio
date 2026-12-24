@@ -7,7 +7,7 @@ vertical 1080×1920 con subtítulos animados.
 ## Instalar (una sola vez)
 
 **App para Mac (recomendado):**
-1. En GitHub, entra a tu repositorio → **Releases** → **Montara para Mac** y descarga `Montara.dmg`.
+1. En GitHub, entra a tu repositorio → **Releases** → **Zenda para Mac** y descarga `Zenda.dmg`.
 2. Ábrelo y arrastra **Reel Studio** a **Aplicaciones**.
 3. La primera vez macOS la bloquea porque no está firmada por Apple: ábrela, toca **OK**, ve a
    **Ajustes del Sistema → Privacidad y seguridad**, baja hasta «Reel Studio» y toca **Abrir de todos modos**.

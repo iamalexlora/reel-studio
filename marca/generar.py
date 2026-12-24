@@ -1,22 +1,19 @@
-"""Genera todos los archivos de marca de Montara: logo, íconos de Mac y Windows y sonido de entrada."""
+"""Genera todos los archivos de marca de Zenda: logo, íconos de Mac y Windows y sonido de entrada."""
 import subprocess, sys, wave
 from pathlib import Path
 import numpy as np
 
 R = Path(__file__).resolve().parent.parent
 Y, W, K = "#F2CB3D", "#F4F3EF", "#161615"
-LEFT, RIGHT = "350,262 556,382 496,672 350,758", "630,425 780,512 588,624"
-
-
-def poly(p, c, extra=""):
-    return f'<polygon {extra}points="{p}" fill="{c}" stroke="{c}" stroke-width="30" stroke-linejoin="round"/>'
+MARK = (f'<g fill="{W}"><rect x="202" y="320" width="384" height="384" rx="20"/><rect x="606" y="320" width="216" height="216" rx="20"/>'
+        f'<rect x="606" y="556" width="48" height="148" rx="20"/></g><rect x="674" y="556" width="148" height="148" rx="20" fill="{Y}"/>')   # rectángulo áureo
 
 
 ICON = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
   <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#242422"/><stop offset="1" stop-color="#111110"/></linearGradient></defs>
   <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#bg)"/>
   <rect x="102" y="102" width="820" height="820" rx="184" fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="3"/>
-  <g transform="translate(-48 2)">{poly(LEFT, W)}{poly(RIGHT, Y)}</g>
+  {MARK}
 </svg>
 '''
 
@@ -45,7 +42,7 @@ def images():
 
 
 def sound():
-    """Sincronizado con la animación: aire (0,1 s), corte (0,66 s), apertura con acorde (0,82 s)."""
+    """Sincronizado con la animación: aire (0,1 s), tres cortes (0,66 · 0,80 · 0,91 s), acorde cuando entra la pieza dorada (0,98 s)."""
     sr, T = 48000, 3.6
     n = int(sr * T); t = np.arange(n) / sr; rng = np.random.default_rng(7)
     out = np.zeros((n, 2))
@@ -57,17 +54,19 @@ def sound():
     air = np.stack([band(rng.standard_normal(n), 250, 2200) for _ in range(2)], 1)
     rise = np.clip((t - .08) / .56, 0, 1) ** 2.2 * np.clip((.70 - t) / .05, 0, 1)
     out += air * rise[:, None] * .10
-    # corte: seco, corto y sin brillo molesto
-    cut = band(rng.standard_normal(n), 1500, 5200) * env(.655, .002, .016) * .30
-    cut += np.sin(2 * np.pi * (420 * t + 0)) * env(.655, .002, .022) * .05
-    out += cut[:, None]
+    # tres cortes: secos, cortos y cada uno un poco más agudo, sin brillo molesto
+    for at, f0, g in ((.655, 392.0, .26), (.795, 440.0, .21), (.905, 587.33, .17)):
+        cut = band(rng.standard_normal(n), 1400, 4800) * env(at, .002, .014) * g
+        cut += np.sin(2 * np.pi * f0 * (t - at)) * env(at, .003, .045) * g * .32
+        cut += np.sin(2 * np.pi * f0 / 4 * (t - at)) * env(at, .003, .05) * g * .5
+        out += cut[:, None]
     # golpe grave
-    ph = 2 * np.pi * np.cumsum(46 + 48 * np.exp(-np.maximum(0, t - .79) / .035)) / sr
-    out += (np.sin(ph) * env(.79, .006, .22) * .34)[:, None]
+    ph = 2 * np.pi * np.cumsum(46 + 48 * np.exp(-np.maximum(0, t - .97) / .035)) / sr
+    out += (np.sin(ph) * env(.97, .006, .22) * .34)[:, None]
     # acorde cálido abierto (re mayor con novena)
     dry = np.zeros((n, 2))
     for i, (f0, g, pan) in enumerate([(73.42, .20, .5), (146.83, .17, .42), (220.0, .15, .60), (293.66, .12, .36), (369.99, .10, .64), (659.26, .035, .5)]):
-        at = .80 + .022 * i; v = 0
+        at = .98 + .022 * i; v = 0
         for h, a, d in ((1, 1, 1.15), (2, .30, .62), (3, .11, .34), (4, .04, .2)):
             for det in (-.0011, .0011):
                 v = v + np.sin(2 * np.pi * f0 * h * (1 + det) * (t - at)) * env(at, .014 + .01 * i, d) * a * .5

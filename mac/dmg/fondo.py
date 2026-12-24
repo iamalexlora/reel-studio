@@ -28,7 +28,7 @@ def make(scale: int, out: Path):
         w = d.textlength(text, font=font)
         d.text(((W - w) / 2, y), text, font=font, fill=fill)
 
-    center("1 · Arrastra Montara a Aplicaciones", s(16), title, "#1D1D1F")
+    center("1 · Arrastra Zenda a Aplicaciones", s(16), title, "#1D1D1F")
     y = s(ICON_Y)
     d.line([s(250), y, s(398), y], fill="#161615", width=s(5))
     d.polygon([(s(410), y), (s(394), y - s(11)), (s(394), y + s(11))], fill="#161615")
@@ -43,7 +43,7 @@ def make(scale: int, out: Path):
     d.text((tx + s(9.2), ty + s(2.5)), "!", font=stepb, fill="#FFE14D")
     d.text((tx + s(32), box[1] + s(9)), "2 · LEE ESTO ANTES DE ABRIRLO POR PRIMERA VEZ", font=head, fill="#111111")
     steps = [
-        ("Abre Montara desde la carpeta Aplicaciones.", False),
+        ("Abre Zenda desde la carpeta Aplicaciones.", False),
         ("Saldrá un aviso de que no se pudo abrir: toca «Listo».", True),
         ("NO toques «Mover a la papelera».", True),
         ("Ve a Ajustes del Sistema › Privacidad y seguridad.", False),

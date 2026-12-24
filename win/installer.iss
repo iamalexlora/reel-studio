@@ -1,24 +1,24 @@
-; Montara — instalador para Windows (Inno Setup 6)
+; Zenda — instalador para Windows (Inno Setup 6)
 #ifndef AppVer
   #define AppVer "1.0"
 #endif
 
 [Setup]
 AppId={{6B1E3F2A-9C4D-4E8B-A7F1-5D2C8E9B0A31}
-AppName=Montara
+AppName=Zenda
 AppVersion={#AppVer}
-AppVerName=Montara {#AppVer}
-AppPublisher=Montara
+AppVerName=Zenda {#AppVer}
+AppPublisher=Zenda
 DefaultDirName={localappdata}\Programs\Reel Studio
 DisableDirPage=yes
 DisableProgramGroupPage=yes
 DisableReadyPage=yes
 PrivilegesRequired=lowest
 OutputDir=..\dist
-OutputBaseFilename=Montara-Setup
+OutputBaseFilename=Zenda-Setup
 SetupIconFile=..\assets\ReelStudio.ico
 UninstallDisplayIcon={app}\ReelStudio.exe
-UninstallDisplayName=Montara
+UninstallDisplayName=Zenda
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
@@ -45,11 +45,11 @@ Source: "..\build\win\ReelStudio\*"; DestDir: "{%USERPROFILE}\ReelStudio"; Flags
 Source: "..\build\win\config\update.json"; DestDir: "{%USERPROFILE}\ReelStudio\config"; Flags: onlyifdoesntexist uninsneveruninstall
 
 [Icons]
-Name: "{userprograms}\Montara"; Filename: "{app}\ReelStudio.exe"
-Name: "{userdesktop}\Montara"; Filename: "{app}\ReelStudio.exe"; Tasks: desktopicon
+Name: "{userprograms}\Zenda"; Filename: "{app}\ReelStudio.exe"
+Name: "{userdesktop}\Zenda"; Filename: "{app}\ReelStudio.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\ReelStudio.exe"; Description: "Abrir Montara"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\ReelStudio.exe"; Description: "Abrir Zenda"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{%USERPROFILE}\ReelStudio\runtime"

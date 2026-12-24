@@ -1,4 +1,4 @@
-"""Asistente de Montara: le escribes qué quieres y arma escenas animadas frase por frase.
+"""Asistente de Zenda: le escribes qué quieres y arma escenas animadas frase por frase.
 
 Funciona con la IA gratuita (por defecto) o con Claude si pusiste tu clave. Si no hay internet,
 usa un plan automático sencillo para que nunca te quedes sin escenas.
@@ -19,7 +19,7 @@ STOP = set("""a al algo ante con contra de del desde el ella ellas ellos en entr
 estos estas fue ha han hay la las le les lo los me mi mis muy no nos o para pero por que qué se si sin sobre son su sus
 te tu tus un una uno unos unas y ya yo the and of to in is it you that this for was with on are as at be he his i we""".split())
 
-SYSTEM = """Eres el editor de video de Montara. Conviertes la voz de un video corto (reel) en escenas animadas
+SYSTEM = """Eres el editor de video de Zenda. Conviertes la voz de un video corto (reel) en escenas animadas
 de tipografía en movimiento, una por frase o idea, como los editores profesionales de redes sociales.
 
 Recibes la transcripción numerada [n] con tiempos y el pedido del usuario. Respondes SOLO un JSON válido, sin texto extra:

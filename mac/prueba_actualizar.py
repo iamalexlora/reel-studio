@@ -32,4 +32,5 @@ assert U.shell_current() == new, "no se reemplazó"
 subprocess.run(["codesign", "--verify", "--deep", "--strict", str(app)], check=True)
 name = subprocess.run(["swift", "-e", 'import Foundation; print(FileManager.default.displayName(atPath: "/Applications/Reel Studio.app"))'], capture_output=True, text=True)
 print("nombre que muestra el Finder:", name.stdout.strip(), name.stderr[-300:])
+assert not name.stdout.strip() or name.stdout.strip() == "Zenda", "el Finder no muestra el nombre nuevo"
 print("ACTUALIZACIÓN COMPLETA OK")

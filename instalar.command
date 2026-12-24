@@ -99,7 +99,7 @@ else
   cp "$DEST/assets/ReelStudio.icns" "$APP/Contents/Resources/applet.icns"
   touch "$APP"
   echo "ok: $APP (búscala en Launchpad o con Spotlight: «Reel Studio»)"
-  echo "Consejo: la app con ventana propia está en Releases de tu GitHub (Montara.dmg)."
+  echo "Consejo: la app con ventana propia está en Releases de tu GitHub (Zenda.dmg)."
 fi
 
 paso "Prueba rápida"

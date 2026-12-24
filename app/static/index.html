@@ -278,7 +278,12 @@
     <h2>Inteligencia artificial</h2>
     <div class="radio" id="iaEngine">
       <label><input type="radio" name="iae" value="gratis"><span><b>Gratuita</b>No necesita cuenta. Usa servicios públicos: puede tardar uno o dos minutos y a veces estar saturada.</span></label>
-      <label><input type="radio" name="iae" value="claude"><span><b>Claude</b>Mejores resultados. Necesita una clave de API con saldo, que se paga aparte de Claude Pro o Max.</span></label>
+      <label><input type="radio" name="iae" value="plan"><span><b>Mi plan de Claude</b>Mejores resultados, sin pagar aparte. Usa Claude Code, el programa oficial, con tu cuenta Pro o Max. Cuenta dentro del límite de uso de tu plan.</span></label>
+      <label><input type="radio" name="iae" value="claude"><span><b>Clave de API de Claude</b>Se paga por uso, aparte del plan.</span></label>
+    </div>
+    <div id="iaPlan" hidden>
+      <div class="note" id="iaPlanState"></div>
+      <div class="field"><label for="iaModelP">Modelo</label><select id="iaModelP"></select></div>
     </div>
     <div id="iaClaude" hidden>
       <div class="field"><label for="iaKey">Clave de API</label><input id="iaKey" class="textin" type="password" autocomplete="off" placeholder="sk-ant-…"></div>
@@ -286,7 +291,7 @@
       <div class="field"><label for="iaModel">Modelo</label><select id="iaModel"></select></div>
     </div>
     <div class="field"><label for="iaImg">Imágenes de las escenas</label><select id="iaImg"><option value="auto">Que elija el asistente</option><option value="video">Solo de mi video</option><option value="fotos">Fotos libres</option><option value="ia">Generadas con IA</option></select></div>
-    <p class="fine">Con cualquiera de las dos, se envía a internet el texto de lo que se dice en el video y lo que escribes. El video no sale de tu computadora.</p>
+    <p class="fine">Con cualquiera de ellas, se envía a internet el texto de lo que se dice en el video y lo que escribes. El video no sale de tu computadora.</p>
     <p class="err" id="iaErr" hidden></p>
     <div class="dlg-actions"><button class="btn ghost" value="cancel">Cancelar</button><button class="btn primary" type="button" id="iaSave">Guardar</button></div>
   </form>

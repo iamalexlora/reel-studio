@@ -737,6 +737,8 @@ class H(BaseHTTPRequestHandler):
             if parts == ["api", "ia", "test"]:
                 import ai
                 b = self.body_json()
+                if b.get("engine") == "plan":
+                    return self.send_json(ai.test_plan(b.get("model", "")))
                 return self.send_json(ai.test_claude(b.get("key") or ai.load_conf()["claude_key"], b.get("model", "")))
             if parts == ["api", "anims", "install"]:
                 return self.send_json(install_anims())

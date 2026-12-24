@@ -2357,23 +2357,31 @@ $("#appMenu").addEventListener("click", (e) => { if (e.target.closest("#iaBtn, #
 async function loadIA() { try { S.ia = await api("GET", "/api/ia"); } catch (_) {} return S.ia; }
 async function openIA() {
   const c = await loadIA(); if (!c) return toast("No pude leer los ajustes.");
-  $(`#iaEngine [value="${c.engine}"]`).checked = true; $("#iaClaude").hidden = c.engine !== "claude";
+  $(`#iaEngine [value="${c.engine}"]`).checked = true; iaPanels(c.engine);
+  $("#iaModelP").innerHTML = Object.entries(c.models).map(([k, l]) => `<option value="${k}" ${k === c.claude_model ? "selected" : ""}>${esc(l.split(" (")[0])}</option>`).join("");
+  $("#iaPlanState").innerHTML = c.plan_ready ? "Claude Code está instalado en esta computadora. Al guardar compruebo que tu sesión esté abierta."
+    : `Falta instalar Claude Code. Solo se hace una vez: <br>1. Sigue la guía oficial en <b>code.claude.com/docs/en/setup</b><br>2. Ábrelo y entra con tu cuenta de Claude<br>3. Vuelve aquí y guarda`;
   $("#iaKey").value = ""; $("#iaKey").placeholder = c.has_key ? `Guardada (termina en ${c.key_hint.slice(1)})` : "sk-ant-…";
   $("#iaModel").innerHTML = Object.entries(c.models).map(([k, l]) => `<option value="${k}" ${k === c.claude_model ? "selected" : ""}>${esc(l)}</option>`).join("");
   $("#iaImg").value = c.images; $("#iaErr").hidden = true; $("#iaDlg").showModal();
 }
 $("#iaBtn").addEventListener("click", openIA);
-$("#iaEngine").addEventListener("change", (e) => { $("#iaClaude").hidden = e.target.value !== "claude"; });
+$("#iaEngine").addEventListener("change", (e) => iaPanels(e.target.value));
+function iaPanels(v) { $("#iaClaude").hidden = v !== "claude"; $("#iaPlan").hidden = v !== "plan"; }
 $("#iaSave").addEventListener("click", async () => {
   const b = $("#iaSave"), engine = $("#iaEngine input:checked").value, key = $("#iaKey").value.trim(), er = $("#iaErr");
-  er.hidden = true; b.disabled = true; b.textContent = engine === "claude" ? "Comprobando la clave…" : "Guardando…";
+  er.hidden = true; b.disabled = true; b.textContent = engine === "claude" ? "Comprobando la clave…" : engine === "plan" ? "Comprobando tu sesión…" : "Guardando…";
   try {
     if (engine === "claude") {
       if (!key && !S.ia.has_key) throw new Error("Pega tu clave de API.");
       const t = await api("POST", "/api/ia/test", { key, model: $("#iaModel").value });
       if (!t.ok) throw new Error(t.error);
     }
-    const d = { engine, claude_model: $("#iaModel").value, images: $("#iaImg").value }; if (key) d.claude_key = key;
+    if (engine === "plan") {
+      const t = await api("POST", "/api/ia/test", { engine, model: $("#iaModelP").value });
+      if (!t.ok) throw new Error(t.error);
+    }
+    const d = { engine, claude_model: $(engine === "plan" ? "#iaModelP" : "#iaModel").value, images: $("#iaImg").value }; if (key) d.claude_key = key;
     await api("POST", "/api/ia", d); await loadIA(); $("#iaDlg").close(); if (S.tab === "t-asist") renderAsist(); toast("Ajustes guardados");
   } catch (x) { er.textContent = x.message; er.hidden = false; }
   b.disabled = false; b.textContent = "Guardar";
@@ -2388,7 +2396,7 @@ function renderAsist() {
   const P = S.P, el = $("#t-asist"), chat = P.chat || [], sc = (P.anims || []).filter((a) => a.kind === "escena").sort((a, b) => a.start - b.start);
   const draft = $("#asText") ? $("#asText").value : (S.asDraft || ""), focus = document.activeElement && document.activeElement.id === "asText";
   const busy = S.asJob && S.asJob.pid === P.id;
-  const eng = S.ia ? (S.ia.active === "claude" ? "Claude" : "IA gratuita") : "";
+  const eng = S.ia ? (S.ia.active === "claude" ? "Claude" : S.ia.active === "plan" ? "Claude · tu plan" : "IA gratuita") : "";
   if (!S.ia) loadIA().then(() => S.tab === "t-asist" && renderAsist());
   const msgs = chat.map((m) => `<div class="msg ${m.who === "tu" ? "me" : ""}"><p>${esc(m.text)}</p>${(m.scenes || []).length ? `<div class="mscenes">${m.scenes.map((x) => `<button type="button" data-go="${x.id}" title="${esc(x.text)}">${sceneThumb(x)}</button>`).join("")}</div>` : ""}</div>`).join("");
   const empty = `<div class="as-empty"><h3>Escribe cómo quieres tu video</h3><p>El asistente convierte lo que se dice en escenas animadas, sin cambiar las palabras. También hace ajustes, como «subtítulos amarillos» o «que dure 1 minuto».</p>

@@ -5,15 +5,20 @@ Por defecto usa servicios gratuitos que no piden cuenta ni instalar nada:
   - imágenes generadas: Pollinations, que sin cuenta deja hacer una cada 45 segundos por red
   - fotos libres: Wikimedia Commons y Openverse, solo de dominio público o CC0 (no piden dar crédito)
 Son servicios de terceros sin garantía: si no responden, el asistente usa cuadros del propio video.
+Opcional: tu plan de Claude (Pro o Max), a través de Claude Code, el programa oficial de Anthropic instalado y
+abierto por ti con tu cuenta. Aquí nunca se piden ni se leen tus datos de acceso: solo se le hace la pregunta.
 Opcional: Claude, con una clave de API propia (platform.claude.com). La clave se guarda solo
 en esta computadora, en ~/ReelStudio/config/ia.json, y nunca se sube a GitHub.
 """
 from __future__ import annotations
 
 import json
+import os
 import random
 import re
+import shutil
 import subprocess
+import tempfile
 import time
 import urllib.error
 import urllib.parse
@@ -45,13 +50,14 @@ def public_conf() -> dict:
     c["has_key"] = bool(k)
     c["key_hint"] = ("…" + k[-4:]) if k else ""
     c["models"] = CLAUDE_MODELS
-    c["active"] = "claude" if c["engine"] == "claude" and k else "gratis"
+    c["plan_ready"] = bool(claude_code())
+    c["active"] = "claude" if c["engine"] == "claude" and k else "plan" if c["engine"] == "plan" and c["plan_ready"] else "gratis"
     return c
 
 
 def save_conf(upd: dict) -> dict:
     c = load_conf()
-    if "engine" in upd and upd["engine"] in ("gratis", "claude"):
+    if "engine" in upd and upd["engine"] in ("gratis", "claude", "plan"):
         c["engine"] = upd["engine"]
     if "claude_model" in upd and upd["claude_model"] in CLAUDE_MODELS:
         c["claude_model"] = upd["claude_model"]
@@ -98,7 +104,64 @@ def chat(system: str, messages: list[dict], max_tokens=4000) -> tuple[str, str]:
     c = load_conf()
     if c["engine"] == "claude" and c["claude_key"]:
         return _claude(c, system, messages, max_tokens), "claude"
+    if c["engine"] == "plan":
+        return _claude_plan(c["claude_model"], system, messages), "plan"
     return _free_text(system, messages), "gratis"
+
+
+def claude_code() -> str:
+    """Dónde está Claude Code en esta computadora ('' si no está)."""
+    h = Path.home()
+    if E.IS_WIN:
+        cand = [h / ".local/bin/claude.exe", Path(os.environ.get("LOCALAPPDATA", h)) / "Microsoft/WinGet/Links/claude.exe"]
+    else:
+        cand = [h / ".local/bin/claude", Path("/opt/homebrew/bin/claude"), Path("/usr/local/bin/claude")]
+    for f in cand:
+        if f.is_file():
+            return str(f)
+    f = shutil.which("claude") or ""
+    return "" if f.lower().endswith((".cmd", ".bat", ".ps1")) else f
+
+
+def _claude_plan(model: str, system: str, messages: list[dict]) -> str:
+    exe = claude_code()
+    if not exe:
+        raise RuntimeError("No encuentro Claude Code en esta computadora. Instálalo o cambia a la IA gratuita.")
+    ask = "\n\n".join(("" if m["role"] == "user" else "[Tu respuesta anterior]\n") + str(m["content"]) for m in messages)
+    # sin claves en el entorno: así usa la sesión del plan y no se cobra nada por API
+    env = {k: v for k, v in os.environ.items() if k not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")}
+    kw = {"creationflags": 0x08000000} if E.IS_WIN else {}
+    try:
+        with tempfile.TemporaryDirectory() as td:   # carpeta vacía y sin herramientas: solo responde texto
+            sp = Path(td) / "instrucciones.txt"
+            sp.write_text(system, encoding="utf-8")
+            r = subprocess.run([exe, "-p", "--output-format", "json", "--model", "haiku" if "haiku" in model else "sonnet",
+                                "--tools", "", "--strict-mcp-config", "--setting-sources", "", "--no-session-persistence",
+                                "--system-prompt-file", str(sp)],
+                               input=ask, capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=td, env=env, timeout=240, **kw)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError("Claude tardó demasiado en responder. Prueba otra vez.")
+    try:
+        d = json.loads(r.stdout)
+    except ValueError:
+        d = {"is_error": True, "result": (r.stderr or r.stdout).strip()[:200]}
+    if r.returncode or d.get("is_error"):
+        m = str(d.get("result") or r.stderr or "").strip()
+        low = m.lower()
+        if "login" in low or "logged" in low or "authenticat" in low or "oauth" in low:
+            raise RuntimeError("Falta abrir tu sesión: abre Claude Code una vez y entra con tu cuenta de Claude.")
+        if "limit" in low:
+            raise RuntimeError("Llegaste al límite de uso de tu plan de Claude. Espera a que se renueve o usa la IA gratuita.")
+        raise RuntimeError("Claude no respondió (" + (m[:200] or "sin detalle") + ")")
+    return str(d.get("result") or "")
+
+
+def test_plan(model: str) -> dict:
+    try:
+        _claude_plan(model, "Responde solo: ok", [{"role": "user", "content": "ok"}])
+        return {"ok": True}
+    except Exception as ex:
+        return {"ok": False, "error": str(ex)}
 
 
 def _claude(c: dict, system: str, messages: list[dict], max_tokens: int) -> str:

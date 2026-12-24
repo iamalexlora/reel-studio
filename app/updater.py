@@ -85,6 +85,21 @@ def current() -> str:
         return ""
 
 
+_CMP = {}
+
+
+def _older(a: str, b: str, c: dict) -> bool:
+    """¿La versión a es anterior a la b? (no cambia nunca, así que se recuerda)"""
+    if not re.fullmatch(r"[0-9a-f]{40}", a or "") or not re.fullmatch(r"[0-9a-f]{40}", b or "") or a == b:
+        return False
+    if (a, b) not in _CMP:
+        try:
+            _CMP[(a, b)] = _get(f"https://api.github.com/repos/{c['repo']}/compare/{a}...{b}?per_page=1", c).get("status") == "ahead"
+        except Exception:
+            return False
+    return _CMP[(a, b)]
+
+
 def latest(c: dict) -> dict:
     """La versión que se ofrece es la del instalador publicado: así el programa y lo de adentro cambian siempre juntos."""
     want = c.get("branch") or "main"
@@ -93,7 +108,9 @@ def latest(c: dict) -> dict:
             j = _get(f"https://api.github.com/repos/{c['repo']}/releases/tags/{RELEASE}", c)
             m = re.search(r"Build: ([0-9a-f]{40})", j.get("body") or "")
             if m:
-                j = _get(f"https://api.github.com/repos/{c['repo']}/commits/{m.group(1)}", c)
+                now = current()
+                sha = now if _older(m.group(1), now, c) else m.group(1)   # nunca se ofrece volver a una versión anterior
+                j = _get(f"https://api.github.com/repos/{c['repo']}/commits/{sha}", c)
                 return {"sha": j["sha"], "message": j["commit"]["message"].split("\n")[0], "date": j["commit"]["committer"]["date"]}
         except Exception:
             pass
@@ -138,7 +155,7 @@ def shell_latest(c: dict) -> dict | None:
         return None
     m = re.search(r"Build: ([0-9a-f]{40})", j.get("body") or "")
     a = next((x for x in j.get("assets", []) if x["name"].endswith((".dmg", ".exe")) and x.get("state") == "uploaded"), None)
-    if not m or not a or m.group(1) == cur:
+    if not m or not a or m.group(1) == cur or _older(m.group(1), cur, c):
         return None
     return {"build": m.group(1), "url": a["url"], "name": a["name"], "size": a["size"], "digest": a.get("digest") or ""}
 

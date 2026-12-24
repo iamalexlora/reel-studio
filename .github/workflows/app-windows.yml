@@ -7,7 +7,11 @@ on:
       - "win/**"
       - "assets/**"
       - ".github/workflows/app-windows.yml"
-  workflow_dispatch:   # en otra rama solo construye y prueba, sin publicar
+  workflow_dispatch:   # en otra rama construye y prueba; publica solo si se marca
+    inputs:
+      publicar:
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -29,7 +33,7 @@ jobs:
         shell: pwsh
         run: ./win/prueba_actualizar.ps1
       - name: Publicar en Releases
-        if: github.ref_name == 'windows'
+        if: github.ref_name == 'windows' || inputs.publicar
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}

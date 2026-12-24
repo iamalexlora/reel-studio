@@ -21,9 +21,10 @@
  <div class="home-win">
   <header class="home-top">
     <div class="home-brand"><svg viewBox="202 320 620 384" class="mk" aria-hidden="true"><g class="mk-l"><rect x="202" y="320" width="384" height="384" rx="20"/><rect x="606" y="320" width="216" height="216" rx="20"/><rect x="606" y="556" width="48" height="148" rx="20"/></g><rect class="mk-r" x="674" y="556" width="148" height="148" rx="20"/></svg><b>Zenda</b></div>
+    <button class="btn ai-pill" id="homeIA" type="button"><i></i><span>Inteligencia artificial</span></button>
     <button class="btn magic big" id="homeNew" type="button">Nuevo proyecto</button>
   </header>
-  <h2 class="home-h">Empezar</h2>
+  <h2 class="home-h">Nuevo proyecto: elige el formato</h2>
   <div class="home-kinds" id="homeKinds"></div>
   <h2 class="home-h">Tus proyectos</h2>
   <div class="home-grid" id="homeGrid"></div>
@@ -51,7 +52,7 @@
       <div class="menu" id="appMenu" hidden>
         <div class="menu-l">Apariencia</div>
         <div class="seg" id="themeSeg"><button data-v="dark">Oscuro</button><button data-v="light">Claro</button><button data-v="auto">Sistema</button></div>
-        <div class="menu-l" style="margin-top:10px">Liquid Glass</div>
+        <div class="menu-l" style="margin-top:10px">Botones Liquid Glass</div>
         <div class="seg" id="glassSeg"><button data-v="0">Apagado</button><button data-v="1">Encendido</button></div>
         <hr>
         <button type="button" id="iaBtn">Inteligencia artificial…</button>
@@ -99,7 +100,8 @@
                     <span class="fine" id="gMusicName">Los cortes siguen el ritmo.</span></div>
                 </div>
                 <div class="row-f"><label for="gAutoT">Transcribir al subir<span class="fine" style="display:block;margin:0">Si lo apagas, se transcribe recién al tocar «Hacer mi video» o cuando tú quieras.</span></label><input type="checkbox" class="switch" id="gAutoT"></div></section>
-              <section class="step"><i>2</i><h3>Estilo</h3>
+              <section class="step"><i>2</i><h3>Para qué es y estilo</h3>
+                <div class="purposes" id="gPur"></div>
                 <div class="vibes compact" id="gVibe"></div></section>
               <section class="step"><i>3</i><h3>Referencia y lo que quieres <em>opcional</em></h3>
                 <div class="dz-btns"><label class="btn small"><input type="file" id="gRefFile" accept="video/*,.mov,.mp4,.m4v" hidden>Video de referencia</label>
@@ -226,6 +228,16 @@
   </form>
 </dialog>
 
+<dialog id="newDlg" class="glass-dlg">
+  <form method="dialog" class="dlg">
+    <h2>Nuevo proyecto</h2>
+    <div class="field"><label for="nwName">Nombre</label><input id="nwName" class="textin" autocomplete="off" maxlength="80" placeholder="Ej.: Video para cliente"></div>
+    <div class="field"><label>Formato</label><div class="fmtcards" id="nwFmt"></div></div>
+    <div class="field"><label>¿Para qué es?</label><p class="fine" style="margin:0 0 8px">Sirve de guía: prepara el estilo, el ritmo y los textos, y el asistente lo tiene en cuenta. Puedes cambiarlo después.</p><div class="purposes" id="nwPur"></div></div>
+    <div class="dlg-actions"><button class="btn ghost" value="cancel">Cancelar</button><button class="btn primary" value="ok">Crear proyecto</button></div>
+  </form>
+</dialog>
+
 <dialog id="nameDlg" class="glass-dlg">
   <form method="dialog" class="dlg small">
     <h2 id="nameTitle">Nuevo proyecto</h2>
@@ -274,24 +286,26 @@
 <dialog id="iaDlg" class="glass-dlg">
   <form method="dialog" class="dlg small">
     <h2>Inteligencia artificial</h2>
+    <p class="fine">Arma las escenas y entiende lo que pides. Elige con cuál trabajar; puedes cambiarla cuando quieras.</p>
     <div class="radio" id="iaEngine">
       <label><input type="radio" name="iae" value="gratis"><span><b>Gratuita</b>No necesita cuenta. Usa servicios públicos: puede tardar uno o dos minutos y a veces estar saturada.</span></label>
-      <label><input type="radio" name="iae" value="plan"><span><b>Mi plan de Claude</b>Mejores resultados, sin pagar aparte. Usa Claude Code, el programa oficial, con tu cuenta Pro o Max. Cuenta dentro del límite de uso de tu plan.</span></label>
+      <label><input type="radio" name="iae" value="plan"><span><b>Mi cuenta de Claude</b>Mejores resultados con el plan Pro o Max que ya pagas, sin costo extra. Cuenta dentro del límite de uso de tu plan.</span></label>
       <label><input type="radio" name="iae" value="claude"><span><b>Clave de API de Claude</b>Se paga por uso, aparte del plan.</span></label>
     </div>
     <div id="iaPlan" hidden>
-      <div class="note" id="iaPlanState"></div>
+      <div class="ia-ses" id="iaPlanState"><i></i><p></p><button class="btn" type="button" id="iaLogin">Entrar con mi cuenta</button></div>
+      <p class="fine" id="iaLink" hidden></p>
       <div class="field"><label for="iaModelP">Modelo</label><select id="iaModelP"></select></div>
     </div>
     <div id="iaClaude" hidden>
       <div class="field"><label for="iaKey">Clave de API</label><input id="iaKey" class="textin" type="password" autocomplete="off" placeholder="sk-ant-…"></div>
-      <p class="fine">Se crea en platform.claude.com. Queda guardada solo en esta computadora.</p>
+      <div class="row-btns"><button class="btn small" type="button" id="iaKeys">Abrir la página para crear mi clave</button></div><p class="fine">Queda guardada solo en esta computadora.</p>
       <div class="field"><label for="iaModel">Modelo</label><select id="iaModel"></select></div>
     </div>
     <div class="field"><label for="iaImg">Imágenes de las escenas</label><select id="iaImg"><option value="auto">Que elija el asistente</option><option value="video">Solo de mi video</option><option value="fotos">Fotos libres</option><option value="ia">Generadas con IA</option></select></div>
     <p class="fine">Con cualquiera de ellas, se envía a internet el texto de lo que se dice en el video y lo que escribes. El video no sale de tu computadora.</p>
     <p class="err" id="iaErr" hidden></p>
-    <div class="dlg-actions"><button class="btn ghost" value="cancel">Cancelar</button><button class="btn primary" type="button" id="iaSave">Guardar</button></div>
+    <div class="dlg-actions"><button class="btn ghost" value="cancel" id="iaCancel">Cancelar</button><button class="btn primary" type="button" id="iaSave">Guardar</button></div>
   </form>
 </dialog>
 

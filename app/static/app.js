@@ -56,17 +56,8 @@ $("#themeSeg").addEventListener("click", (e) => { const b = e.target.closest("bu
 function applyGlass(on) {
   document.documentElement.classList.toggle("glass-on", on); $$("#glassSeg button").forEach((b) => b.classList.toggle("on", (b.dataset.v === "1") === on));
   try { localStorage.setItem("rs-glass", on ? "1" : "0"); } catch (_) {}
-  if (typeof S !== "undefined") setAmbient();
-}
-/* con vidrio, el fondo toma los colores del video que estás editando */
-function setAmbient() {
-  if (!document.documentElement.classList.contains("glass-on")) return;
-  const c = S.P && $("#home").hidden ? S.P.clips.find((x) => x.hasVideo !== false) : null, h = $("#homeGrid .hthumb[style*='url']");
-  const u = c ? `url("/media/${S.P.id}/file/${c.id}_thumb.jpg?${S.thumbV || ""}")` : h ? h.style.backgroundImage : "";
-  const b = $(".backdrop"); if (b.dataset.u !== u) { b.dataset.u = u; b.style.setProperty("--amb", u || "none"); }
 }
 $("#glassSeg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) applyGlass(b.dataset.v === "1"); });
-setInterval(() => { try { setAmbient(); } catch (_) {} }, 1500);
 setTimeout(() => { let g = "0"; try { g = localStorage.getItem("rs-glass") || "0"; } catch (_) {} applyGlass(g === "1"); }, 0);
 (() => { let t = "dark"; try { t = localStorage.getItem("rs-theme") || "dark"; } catch (_) {} applyTheme(t); })();
 
@@ -271,24 +262,30 @@ function askName(title, hint, okLabel = "Crear", value = "") {
   return new Promise((res) => { d.onclose = () => res(d.returnValue === "ok" ? $("#nameInput").value.trim() || null : null); });
 }
 $("#nameInput").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("#nameDlg").close("ok"); } });
-const KINDS = {
-  redes: ["Redes sociales", "Vertical 9:16 · ritmo rápido", "vertical", "dinamico", 9 / 16],
-  boda: ["Boda", "Horizontal 16:9 · disolvencias suaves", "horizontal", "calido", 16 / 9],
-  cine: ["Cinematográfico", "2.39:1 · pausado, fundidos a negro", "cine", "cinematico", 2.39],
-  youtube: ["YouTube", "Horizontal 16:9 · limpio y directo", "horizontal", "natural", 16 / 9],
-};
-async function newKind(k) {
-  const id = await newProject(k === "boda" ? "Boda" : ""); if (!id || !S.P) return;
-  S.P.settings.format = KINDS[k][2]; S.P.settings.formatSet = true; S.make.style = KINDS[k][3];
-  changed(); sizeScreen(); renderGuide(); await flushSave();
+function purposeCards(sel) {
+  return Object.entries(S.meta.purposes || {}).map(([k, v]) => `<button type="button" data-p="${k}" class="${k === sel ? "on" : ""}"><b>${esc(v.label)}</b><span>${esc(v.desc)}</span></button>`).join("");
 }
-async function newProject(defaultName = "") {
-  const name = await askName("Nuevo proyecto", "Cada proyecto guarda sus videos, ediciones y exportaciones solo en esta computadora.", "Crear", defaultName);
-  if (!name) return null;
-  const r = await api("POST", "/api/projects", { name });
+/* el propósito deja listo el estilo, el texto final y los subtítulos; después se puede cambiar todo */
+function usePurpose(k) {
+  const v = (S.meta.purposes || {})[k]; if (!v) return;
+  S.make.style = v.vibe; $("#gCta").value = v.cta; $("#gSubs").checked = v.subs;
+}
+function askProject(name, fmtSel) {
+  const d = $("#newDlg"); let f = fmtSel || "vertical", p = "";
+  $("#nwName").value = name; $("#nwFmt").innerHTML = fmtCards(f); $("#nwPur").innerHTML = purposeCards(p);
+  $("#nwFmt").onclick = (e) => { const b = e.target.closest("button"); if (b) { f = b.dataset.v; $("#nwFmt").innerHTML = fmtCards(f); } };
+  $("#nwPur").onclick = (e) => { const b = e.target.closest("button"); if (b) { p = p === b.dataset.p ? "" : b.dataset.p; $("#nwPur").innerHTML = purposeCards(p); } };
+  d.returnValue = ""; d.showModal(); setTimeout(() => $("#nwName").focus(), 60);
+  return new Promise((res) => { d.onclose = () => res(d.returnValue === "ok" ? { name: $("#nwName").value.trim() || ((S.meta.purposes[p] || {}).label ? `${S.meta.purposes[p].label} ${new Date().toLocaleDateString("es")}` : "Proyecto nuevo"), format: f, purpose: p } : null); });
+}
+async function newProject(defaultName = "", fmtSel = "") {
+  const o = await askProject(defaultName, fmtSel); if (!o) return null;
+  const r = await api("POST", "/api/projects", { name: o.name });
   await loadProjects();
   history.replaceState(null, "", "#" + r.project.id);
   await openProject(r.project.id);
+  Object.assign(S.P.settings, { format: o.format, formatSet: true, purpose: o.purpose });
+  usePurpose(o.purpose); changed(); sizeScreen(); renderGuide(); await flushSave();
   return r.project.id;
 }
 $("#newProjBtn").addEventListener("click", () => newProject());
@@ -300,6 +297,8 @@ function closeProject() {
   S.P = null; S.plan = null; S.history = [];
 }
 function renderHome() {
+  if (S.meta) $("#homeKinds").innerHTML = fmtCards("");
+  paintIA();
   const g = $("#homeGrid"), L = S.projects || [];
   const ago = (t) => { const d = (Date.now() / 1000 - t) / 86400; return d < 1 ? "hoy" : d < 2 ? "ayer" : d < 30 ? `hace ${Math.floor(d)} días` : new Date(t * 1000).toLocaleDateString("es"); };
   g.innerHTML = `<button class="hcard new" data-new="1"><span class="plus"></span><b>Nuevo proyecto</b><span class="fine">Sube tus videos y te guío paso a paso</span></button>` +
@@ -343,8 +342,8 @@ $("#homeGrid").addEventListener("click", async (e) => {
   if (a) { e.preventDefault(); history.replaceState(null, "", "#" + a.dataset.open); openProject(a.dataset.open); }
 });
 $("#homeNew").addEventListener("click", () => newProject());
-$("#homeKinds").innerHTML = Object.entries(KINDS).map(([k, v]) => { const h = v[4] < 1 ? 34 : Math.min(34, 52 / v[4]); return `<button type="button" data-kind="${k}"><i style="width:${Math.round(h * v[4])}px;height:${Math.round(h)}px"></i><span><b>${v[0]}</b><small>${v[1]}</small></span></button>`; }).join("");
-$("#homeKinds").addEventListener("click", (e) => { const b = e.target.closest("[data-kind]"); if (b) newKind(b.dataset.kind).catch((x) => toast(x.message)); });
+$("#homeKinds").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) newProject("", b.dataset.v).catch((x) => toast(x.message)); });
+$("#homeIA").addEventListener("click", () => openIA());
 $("#goHome").addEventListener("click", showHome);
 $("#goHome").addEventListener("keydown", (e) => { if (e.key === "Enter") showHome(); });
 
@@ -2188,7 +2187,7 @@ async function trackMakes(jobs) {
 const FMT_USE = {
   vertical: "Reels, TikTok, Stories", horizontal: "YouTube", "4:5": "Feed Instagram",
   "5:4": "Feed horizontal", cuadrado: "Feed, LinkedIn",
-  "3:2": "Open Gate", cine: "Cinematográfico",
+  "3:2": "Open Gate", cine: "Cine panorámico",
 };
 function fmtCards(sel) {
   return Object.entries(S.meta.formats).map(([k, v]) => {
@@ -2204,6 +2203,7 @@ function renderGuide() {
   $$("#gVibe button").forEach((b) => b.classList.toggle("on", b.dataset.v === S.make.style));
   const f = P ? P.settings.format : "vertical";
   if (S.meta) $("#gFmt").innerHTML = fmtCards(f);
+  if (S.meta) { $("#gPur").innerHTML = purposeCards(P ? P.settings.purpose : ""); $("#gPur").onclick = (e) => { const b = e.target.closest("button"); if (!b || !S.P) return; const k = S.P.settings.purpose === b.dataset.p ? "" : b.dataset.p; S.P.settings.purpose = k; usePurpose(k); changed(); renderGuide(); }; }
   $("#gClips").innerHTML = P ? P.clips.map((c) => {
     const ok = ["listo", "sin voz", "sin transcribir"].includes(c.status);
     if (c.status === "sin transcribir") return `<span class="gclip ok">✓ ${esc(c.name)} <span class="fine" style="margin:0">· sin transcribir</span></span>`;
@@ -2354,18 +2354,36 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("#appMen
 $("#appMenu").addEventListener("click", (e) => { if (e.target.closest("#iaBtn, #newsBtn")) $("#appMenu").hidden = true; });
 
 /* ---------------------------------------------------------------- inteligencia artificial */
-async function loadIA() { try { S.ia = await api("GET", "/api/ia"); } catch (_) {} return S.ia; }
+async function loadIA() { try { S.ia = await api("GET", "/api/ia"); } catch (_) {} paintIA(); return S.ia; }
+const iaName = () => (!S.ia ? "" : S.ia.active === "claude" ? "Claude · API" : S.ia.active === "plan" ? "Claude · mi cuenta" : "IA gratuita");
+function paintIA() {
+  const b = $("#homeIA"); if (!b) return;
+  b.classList.toggle("ok", !!S.ia && S.ia.active !== "gratis"); b.lastElementChild.textContent = !S.ia ? "Inteligencia artificial" : S.ia.chosen ? iaName() : "Elegir inteligencia artificial";
+}
+let iaPoll = null;
+async function checkSession() {
+  let x; try { x = await api("GET", "/api/ia/session"); } catch (_) { return null; }
+  const box = $("#iaPlanState"), b = $("#iaLogin"), link = $("#iaLink"); S.iaSes = x;
+  box.classList.toggle("ok", x.logged);
+  box.querySelector("p").textContent = x.logged ? "Tu cuenta de Claude está conectada en esta computadora." : x.error ? x.error : x.step === "instalando" ? "Preparando la conexión con Claude. Puede tardar un par de minutos…"
+    : x.busy ? "Se abrió la página de Claude en tu navegador. Entra ahí con tu cuenta y vuelve: aquí se detecta solo." : x.installed ? "Todavía no has entrado con tu cuenta." : "Todavía no has entrado. La primera vez se instala Claude Code, el componente oficial de Anthropic para conectar tu cuenta.";
+  b.hidden = x.logged || x.step === "instalando"; b.textContent = x.busy ? "Abrir otra vez" : "Entrar con mi cuenta";
+  link.hidden = !(x.busy && x.url); if (x.busy && x.url) { link.innerHTML = '¿No se abrió? <a target="_blank" rel="noopener">Abrir la página de Claude</a>'; link.firstElementChild.href = x.url; }
+  return x;
+}
+function watchSession() { clearInterval(iaPoll); iaPoll = setInterval(async () => { if (!$("#iaDlg").open) return clearInterval(iaPoll); const x = await checkSession(); if (x && (x.logged || (!x.busy && x.step !== "abriendo"))) clearInterval(iaPoll); }, 2500); }
 async function openIA() {
   const c = await loadIA(); if (!c) return toast("No pude leer los ajustes.");
   $(`#iaEngine [value="${c.engine}"]`).checked = true; iaPanels(c.engine);
   $("#iaModelP").innerHTML = Object.entries(c.models).map(([k, l]) => `<option value="${k}" ${k === c.claude_model ? "selected" : ""}>${esc(l.split(" (")[0])}</option>`).join("");
-  $("#iaPlanState").innerHTML = c.plan_ready ? "Claude Code está instalado en esta computadora. Al guardar compruebo que tu sesión esté abierta."
-    : `Falta instalar Claude Code. Solo se hace una vez: <br>1. Sigue la guía oficial en <b>code.claude.com/docs/en/setup</b><br>2. Ábrelo y entra con tu cuenta de Claude<br>3. Vuelve aquí y guarda`;
+  checkSession(); $("#iaCancel").textContent = c.chosen ? "Cancelar" : "Ahora no";
   $("#iaKey").value = ""; $("#iaKey").placeholder = c.has_key ? `Guardada (termina en ${c.key_hint.slice(1)})` : "sk-ant-…";
   $("#iaModel").innerHTML = Object.entries(c.models).map(([k, l]) => `<option value="${k}" ${k === c.claude_model ? "selected" : ""}>${esc(l)}</option>`).join("");
   $("#iaImg").value = c.images; $("#iaErr").hidden = true; $("#iaDlg").showModal();
 }
 $("#iaBtn").addEventListener("click", openIA);
+$("#iaLogin").addEventListener("click", async () => { $("#iaErr").hidden = true; $("#iaLogin").disabled = true; try { await api("POST", "/api/ia/login", {}); } catch (x) { toast(x.message); } $("#iaLogin").disabled = false; await checkSession(); watchSession(); });
+$("#iaKeys").addEventListener("click", () => window.open("https://platform.claude.com/settings/keys", "_blank"));
 $("#iaEngine").addEventListener("change", (e) => iaPanels(e.target.value));
 function iaPanels(v) { $("#iaClaude").hidden = v !== "claude"; $("#iaPlan").hidden = v !== "plan"; }
 $("#iaSave").addEventListener("click", async () => {
@@ -2378,6 +2396,8 @@ $("#iaSave").addEventListener("click", async () => {
       if (!t.ok) throw new Error(t.error);
     }
     if (engine === "plan") {
+      const se = await checkSession();
+      if (!se || !se.logged) { $("#iaLogin").click(); throw new Error("Entra con tu cuenta en la página que se abrió y después toca Guardar."); }
       const t = await api("POST", "/api/ia/test", { engine, model: $("#iaModelP").value });
       if (!t.ok) throw new Error(t.error);
     }
@@ -2396,7 +2416,7 @@ function renderAsist() {
   const P = S.P, el = $("#t-asist"), chat = P.chat || [], sc = (P.anims || []).filter((a) => a.kind === "escena").sort((a, b) => a.start - b.start);
   const draft = $("#asText") ? $("#asText").value : (S.asDraft || ""), focus = document.activeElement && document.activeElement.id === "asText";
   const busy = S.asJob && S.asJob.pid === P.id;
-  const eng = S.ia ? (S.ia.active === "claude" ? "Claude" : S.ia.active === "plan" ? "Claude · tu plan" : "IA gratuita") : "";
+  const eng = iaName();
   if (!S.ia) loadIA().then(() => S.tab === "t-asist" && renderAsist());
   const msgs = chat.map((m) => `<div class="msg ${m.who === "tu" ? "me" : ""}"><p>${esc(m.text)}</p>${(m.scenes || []).length ? `<div class="mscenes">${m.scenes.map((x) => `<button type="button" data-go="${x.id}" title="${esc(x.text)}">${sceneThumb(x)}</button>`).join("")}</div>` : ""}</div>`).join("");
   const empty = `<div class="as-empty"><h3>Escribe cómo quieres tu video</h3><p>El asistente convierte lo que se dice en escenas animadas, sin cambiar las palabras. También hace ajustes, como «subtítulos amarillos» o «que dure 1 minuto».</p>
@@ -2412,15 +2432,16 @@ function renderAsist() {
   const view = S.scTab === "escenas"
     ? `<div class="scgrid">${sc.map((a) => `<button type="button" data-go="${a.id}" class="${a.id === S.selAnim ? "on" : ""}">${sceneThumb(a)}<i>${fmt(a.start)}</i></button>`).join("") || '<p class="fine">Todavía no hay escenas. Pídelas en Conversación.</p>'}</div>${editor}`
     : `<div class="msgs" id="asMsgs">${msgs || empty}${busy ? `<div class="msg work"><span class="spin"></span><p id="asNow">${esc(S.asJob.msg || "Trabajando…")}</p></div>` : ""}</div>`;
-  el.innerHTML = `<div class="as-head"><div class="utabs"><button type="button" data-sc="chat" class="${S.scTab === "chat" ? "on" : ""}">Conversación</button><button type="button" data-sc="escenas" class="${S.scTab === "escenas" ? "on" : ""}">Escenas${sc.length ? ` (${sc.length})` : ""}</button></div></div>
+  el.innerHTML = `<div class="as-head"><div class="utabs"><button type="button" data-sc="chat" class="${S.scTab === "chat" ? "on" : ""}">Conversación</button><button type="button" data-sc="escenas" class="${S.scTab === "escenas" ? "on" : ""}">Escenas${sc.length ? ` (${sc.length})` : ""}</button></div><button type="button" class="ai-pill sm ${S.ia && S.ia.active !== "gratis" ? "ok" : ""}" id="asEng" title="Cambiar la inteligencia artificial"><i></i><span>${eng || "IA"}</span></button></div>
     <div class="as-body">${view}</div>
-    ${S.scTab === "chat" ? `<div class="as-foot"><textarea id="asText" rows="2" placeholder="Pide un cambio…">${esc(draft)}</textarea><div class="as-bar"><button type="button" class="lnk" id="asEng" title="Cambiar">${eng}</button><button type="button" class="btn primary small" id="asGo" ${busy ? "disabled" : ""}>Enviar</button></div></div>` : ""}`;
+    ${S.scTab === "chat" ? `<div class="as-foot"><textarea id="asText" rows="2" placeholder="Pide un cambio…">${esc(draft)}</textarea><div class="as-bar"><span></span><button type="button" class="btn primary small" id="asGo" ${busy ? "disabled" : ""}>Enviar</button></div></div>` : ""}`;
   const M = $("#asMsgs"); if (M) M.scrollTop = 1e6;
   const tx = $("#asText");
   if (tx) { if (focus) { tx.focus(); tx.setSelectionRange(tx.value.length, tx.value.length); }
     tx.oninput = () => (S.asDraft = tx.value);
     tx.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendAsist(); } };
-    $("#asGo").onclick = sendAsist; $("#asEng").onclick = openIA; }
+    $("#asGo").onclick = sendAsist; }
+  $("#asEng").onclick = openIA;
   $$("#t-asist [data-sc]").forEach((b) => (b.onclick = () => { S.scTab = b.dataset.sc; renderAsist(); }));
   $$("#t-asist [data-sug]").forEach((b) => (b.onclick = () => { S.asDraft = b.textContent; $("#asText").value = b.textContent; $("#asText").focus(); }));
   $$("#t-asist [data-go]").forEach((b) => (b.onclick = () => { const a = (P.anims || []).find((x) => x.id === b.dataset.go); if (!a) return toast("Esa escena ya fue reemplazada."); S.selAnim = a.id; S.scTab = "escenas"; seek(+a.start + Math.min(1.2, a.dur * 0.6)); renderAsist(); renderTimeline(); }));
@@ -2482,7 +2503,7 @@ async function showNews(onlyIfNew) {
 }
 window.rsNews = () => showNews(false);
 $("#newsBtn").addEventListener("click", () => showNews(false));
-setTimeout(() => showNews(true), 3200);
+setTimeout(() => showNews(true), 3000);
 /* sin zoom del programa: ni con los dedos en el trackpad, ni con ⌘+/⌘−, ni con Ctrl+rueda */
 ["gesturestart", "gesturechange", "gestureend"].forEach((ev) => document.addEventListener(ev, (e) => e.preventDefault(), { passive: false }));
 window.addEventListener("wheel", (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
@@ -2515,6 +2536,7 @@ setTimeout(hideSplash, 4500);
   await Promise.all([loadProjects(), loadBrands()]);
   const id = location.hash.slice(1);
   if (id) await openProject(id); else await showHome();
+  loadIA().then((c) => { if (c && !c.chosen) { let seen = null; try { seen = sessionStorage.getItem("ia-ask"); sessionStorage.setItem("ia-ask", "1"); } catch (_) {} if (!seen) setTimeout(() => { if (!document.querySelector("dialog[open]")) openIA(); }, 3600); } });
   applyLayout(); sizeScreen(); hideSplash(); refreshAnimStatus();
   const ro = new ResizeObserver(() => { sizeScreen(); if (S.P) { renderTimeline(); drawFrame(); } placeResizers(); });
   ro.observe($("#screenWrap")); ro.observe($("#timeline"));

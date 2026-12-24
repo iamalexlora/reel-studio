@@ -1,15 +1,15 @@
 [
  {
-  "v": "4.1",
+  "v": "4.2",
   "date": "24 dic 2026",
   "title": "Reel Studio ahora se llama Zenda",
   "items": [
    "Nombre, logo, animación y sonido de entrada nuevos. Tus proyectos y ajustes siguen igual.",
-   "Material en log: convierte a color normal lo grabado con Sony (S-Log2 y S-Log3), Canon, Panasonic, Fujifilm, Nikon, DJI D-Log y Apple Log. Cada video se revisa por separado y, si la cámara lo dejó anotado, se elige solo.",
-   "11 LUTs de estilo incluidos, y puedes agregar tus archivos .cube.",
-   "Formatos nuevos: Open Gate 3:2 y Cine 2.39:1.",
-   "Asistente con tu plan de Claude: si pagas Claude Pro o Max, puedes usarlo a través de Claude Code sin pagar una clave de API.",
-   "Liquid Glass: enciéndelo en Ajustes, dentro de Apariencia."
+   "Al crear un proyecto eliges el formato (incluidos Open Gate 3:2 y Cine 2.39:1) y para qué es el video: redes, marketing, inmobiliaria, boda, cine, entrevista y más. Con eso se prepara el estilo y se guía al asistente.",
+   "El asistente separa mejor las frases: ya no mezcla el final de una con el comienzo de otra ni las corta a la mitad.",
+   "La inteligencia artificial se elige desde el inicio, y puedes entrar con tu cuenta de Claude desde el programa.",
+   "Color: 11 LUTs incluidos, tus archivos .cube y conversión del log de Sony, Canon, Panasonic, Fujifilm, Nikon, DJI y iPhone.",
+   "Botones Liquid Glass: enciéndelos en Ajustes, dentro de Apariencia."
   ]
  },
  {

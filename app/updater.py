@@ -86,7 +86,17 @@ def current() -> str:
 
 
 def latest(c: dict) -> dict:
+    """La versión que se ofrece es la del instalador publicado: así el programa y lo de adentro cambian siempre juntos."""
     want = c.get("branch") or "main"
+    if RELEASE and want == "main":
+        try:
+            j = _get(f"https://api.github.com/repos/{c['repo']}/releases/tags/{RELEASE}", c)
+            m = re.search(r"Build: ([0-9a-f]{40})", j.get("body") or "")
+            if m:
+                j = _get(f"https://api.github.com/repos/{c['repo']}/commits/{m.group(1)}", c)
+                return {"sha": j["sha"], "message": j["commit"]["message"].split("\n")[0], "date": j["commit"]["committer"]["date"]}
+        except Exception:
+            pass
     for br in ([CHANNEL] if want == "main" else []) + [want]:
         try:
             j = _get(f"https://api.github.com/repos/{c['repo']}/commits/{br}", c)

@@ -51,6 +51,7 @@ def public_conf() -> dict:
     c["key_hint"] = ("…" + k[-4:]) if k else ""
     c["models"] = CLAUDE_MODELS
     c["plan_ready"] = bool(claude_code())
+    c["chosen"] = CONF.exists()
     c["active"] = "claude" if c["engine"] == "claude" and k else "plan" if c["engine"] == "plan" and c["plan_ready"] else "gratis"
     return c
 
@@ -149,11 +150,69 @@ def _claude_plan(model: str, system: str, messages: list[dict]) -> str:
         m = str(d.get("result") or r.stderr or "").strip()
         low = m.lower()
         if "login" in low or "logged" in low or "authenticat" in low or "oauth" in low:
-            raise RuntimeError("Falta abrir tu sesión: abre Claude Code una vez y entra con tu cuenta de Claude.")
+            raise RuntimeError("Falta entrar con tu cuenta de Claude. Toca «Entrar con mi cuenta».")
         if "limit" in low:
             raise RuntimeError("Llegaste al límite de uso de tu plan de Claude. Espera a que se renueve o usa la IA gratuita.")
         raise RuntimeError("Claude no respondió (" + (m[:200] or "sin detalle") + ")")
     return str(d.get("result") or "")
+
+
+def _env() -> dict:
+    return {k: v for k, v in os.environ.items() if k not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")}
+
+
+NOWIN = {"creationflags": 0x08000000} if E.IS_WIN else {}
+SESSION = {"proc": None, "url": "", "step": "", "error": ""}
+
+
+def plan_session() -> dict:
+    """¿Está abierta la sesión de Claude en esta computadora? Lo responde el programa oficial; aquí no se ve ningún dato de acceso."""
+    exe = claude_code()
+    out = {"installed": bool(exe), "logged": False, "url": SESSION["url"], "step": SESSION["step"], "error": SESSION["error"],
+           "busy": bool(SESSION["proc"] and SESSION["proc"].poll() is None) or SESSION["step"] == "instalando"}
+    if exe:
+        try:
+            r = subprocess.run([exe, "auth", "status"], capture_output=True, text=True, encoding="utf-8", errors="replace",
+                               timeout=20, env=_env(), **NOWIN)
+            out["logged"] = bool(json.loads(r.stdout).get("loggedIn"))
+        except Exception:
+            pass
+    return out
+
+
+def plan_login() -> dict:
+    """Abre en el navegador la página oficial de Claude para entrar. Si falta el componente de Anthropic, lo instala primero."""
+    import threading
+    old = SESSION["proc"]
+    if SESSION["step"] == "instalando":
+        return plan_session()
+    if old and old.poll() is None:
+        old.terminate()
+    SESSION.update(proc=None, url="", error="", step="abriendo" if claude_code() else "instalando")
+
+    def work():
+        try:
+            if not claude_code():
+                cmd = (["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", "irm https://claude.ai/install.ps1 | iex"]
+                       if E.IS_WIN else ["/bin/bash", "-c", "set -o pipefail; curl -fsSL https://claude.ai/install.sh | bash"])
+                r = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=900, stdin=subprocess.DEVNULL, env=_env(), **NOWIN)
+                if not claude_code():
+                    raise RuntimeError("No se pudo instalar el componente de Claude. " + (r.stderr or r.stdout or "").strip()[-160:])
+                SESSION["step"] = "abriendo"
+            pr = subprocess.Popen([claude_code(), "auth", "login", "--claudeai"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                  stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", env=_env(), **NOWIN)
+            SESSION.update(proc=pr, step="esperando")
+            threading.Timer(600, lambda: pr.poll() is None and pr.terminate()).start()
+            for ln in pr.stdout:
+                m = re.search(r"https://\S+", ln)
+                if m:
+                    SESSION["url"] = m.group(0)
+            pr.wait()
+            SESSION["step"] = ""
+        except Exception as ex:
+            SESSION.update(step="", error=str(ex)[:260])
+    threading.Thread(target=work, daemon=True).start()
+    return plan_session()
 
 
 def test_plan(model: str) -> dict:

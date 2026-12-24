@@ -19,36 +19,68 @@ STOP = set("""a al algo ante con contra de del desde el ella ellas ellos en entr
 estos estas fue ha han hay la las le les lo los me mi mis muy no nos o para pero por que qué se si sin sobre son su sus
 te tu tus un una uno unos unas y ya yo the and of to in is it you that this for was with on are as at be he his i we""".split())
 
-SYSTEM = """Eres el editor de video de Zenda. Conviertes la voz de un video corto (reel) en escenas animadas
-de tipografía en movimiento, una por frase o idea, como los editores profesionales de redes sociales.
+WEAK = set("""tenemos presentamos presentar también tambien estás estas estamos cuenta cuentas permite permitir hacer
+hace hacen dar vida ofrece ofrecen siempre quieres querido puede pueden puedes aquí aqui ahora entonces bueno así asi
+cada todo todos toda todas algo nada solo sólo tener tienes tiene hay ser estar vamos vas voy""".split())
 
-Recibes la transcripción numerada [n] con tiempos y el pedido del usuario. Respondes SOLO un JSON válido, sin texto extra:
+# para qué es el video: guía al asistente y a los ajustes con los que arranca el proyecto
+PURPOSES = {
+    "redes": {"label": "Redes sociales", "desc": "Reels, TikTok, historias", "vibe": "dinamico", "cta": "Sígueme para más", "subs": True,
+              "guide": "engancha en el primer segundo, ritmo rápido, palabras cortas y directas"},
+    "marketing": {"label": "Marketing", "desc": "Anuncio o promoción", "vibe": "viral", "cta": "Escríbenos hoy", "subs": True,
+                  "guide": "resalta el beneficio, la oferta y la llamada a la acción; el cierre debe invitar a contactar o comprar"},
+    "inmobiliaria": {"label": "Inmobiliaria", "desc": "Casa, local o terreno", "vibe": "elegante", "cta": "Agenda tu visita", "subs": True,
+                     "guide": "deja ver el lugar; resalta ubicación, espacios, medidas y usos posibles; evita tapar el inmueble"},
+    "producto": {"label": "Producto", "desc": "Demostración o catálogo", "vibe": "dinamico", "cta": "Pídelo aquí", "subs": True,
+                 "guide": "muestra el producto cuando se nombra y resalta para qué sirve y qué lo hace distinto"},
+    "boda": {"label": "Boda", "desc": "Resumen, votos, película", "vibe": "calido", "cta": "", "subs": False,
+             "guide": "tono emotivo y sobrio, pocas palabras en pantalla, nombres, fecha y frases de los votos; nada de estilo publicitario"},
+    "evento": {"label": "Evento", "desc": "Concierto, fiesta, conferencia", "vibe": "energetico", "cta": "", "subs": False,
+               "guide": "energía y ambiente; resalta nombre, lugar, fecha e invitados"},
+    "cine": {"label": "Cine", "desc": "Cortometraje, tráiler", "vibe": "cinematico", "cta": "", "subs": False,
+             "guide": "pausado y sobrio, casi sin texto; solo frases con peso dramático; prefiere dejar ver la imagen"},
+    "documental": {"label": "Documental", "desc": "Historia real, reportaje", "vibe": "cinematico", "cta": "", "subs": True,
+                   "guide": "claridad y contexto: nombres, lugares, fechas y datos; tono serio"},
+    "entrevista": {"label": "Entrevista o pódcast", "desc": "Una o más personas hablando", "vibe": "corporativo", "cta": "", "subs": True,
+                   "guide": "respeta a quien habla y resalta la idea fuerte de cada respuesta, sin tapar la cara"},
+    "educativo": {"label": "Educativo", "desc": "Tutorial, clase, explicación", "vibe": "natural", "cta": "", "subs": True,
+                  "guide": "ordena la explicación en pasos, resalta conceptos y cifras, ritmo cómodo para leer"},
+    "corporativo": {"label": "Corporativo", "desc": "Empresa, institución", "vibe": "corporativo", "cta": "", "subs": True,
+                    "guide": "tono profesional y limpio; resalta servicios, cifras y confianza"},
+    "viaje": {"label": "Viaje o vlog", "desc": "Diario, aventura", "vibe": "calido", "cta": "", "subs": True,
+              "guide": "cercano y visual; resalta lugares y momentos, deja ver el paisaje"},
+}
+
+SYSTEM = """Eres el editor de video de Zenda. Conviertes la voz de un video en escenas animadas de tipografía en movimiento,
+como los editores profesionales. El video YA está separado en frases numeradas: cada frase es una escena y no puedes juntarlas,
+partirlas ni cambiar su texto. Tú decides, para cada una, qué palabras se ven grandes y qué se ve detrás.
+
+Respondes SOLO un JSON válido, sin texto extra:
 {
  "respuesta": "1 o 2 frases en español, en tono cercano, contando lo que hiciste",
  "estilo": "papel" | "negro" | "rojo" | "video",
  "escenas": [
-   {"desde": n, "hasta": n,
-    "texto": "1 a 3 palabras CLAVE dichas en ese tramo (las más fuertes)",
-    "sub": "frase corta de apoyo dicha en ese tramo (opcional, máx 6 palabras)",
+   {"frase": n,
+    "clave": "1 a 3 palabras SEGUIDAS copiadas de esa frase: las que llevan la idea",
     "layout": "palabra" | "imagen" | "circulo" | "lluvia",
     "imagen": {"fuente": "video" | "foto" | "ia" | "ninguna", "busqueda": "en inglés, 2-5 palabras para buscar/generar"},
-    "nota": "en español, 4-9 palabras: qué pasa en pantalla (ej.: «Lluvia de balones al decir miles»)"}
+    "nota": "en español, 4-9 palabras: qué pasa en pantalla"}
  ]
 }
 Reglas:
-- Cubre todo el video en orden, sin huecos ni solapes: cada escena empieza donde termina la anterior (desde = hasta anterior + 1).
-- Escenas de 1 a 4 segundos. Usa las palabras tal cual se dicen (no cambies ni inventes palabras).
-- Estilo: "video" deja ver el video debajo con el texto encima (úsalo por defecto si el video muestra un lugar, producto o
-  persona que hay que ver, como inmuebles). "papel" = fondo papel, negro y un rojo; "negro" y "rojo" son fondos lisos.
-  Si el usuario pide un estilo o describe colores, respétalo.
+- Devuelve todas las frases, en orden, una escena por frase.
+- "clave": lo que alguien recordaría de la frase: el sustantivo, el dato, el lugar, el beneficio o la acción final.
+  Nunca verbos de relleno («tenemos», «presentamos», «estás», «cuenta con», «permite») ni palabras sueltas sin sentido («también»).
+  Que se entienda sola. Ej.: «Te presentamos este versátil local comercial» → «local comercial»; «No dejes pasar esta oportunidad» → «esta oportunidad».
+- Estilo: "video" deja ver el video debajo (por defecto si hay que ver un lugar, producto o persona). "papel" = fondo papel, negro
+  y un rojo; "negro" y "rojo" son fondos lisos. Si el usuario pide un estilo o describe colores, respétalo.
 - Layouts: "palabra" para ideas abstractas; "imagen" para algo concreto; "circulo" para la persona que habla o un lugar;
-  "lluvia" para cantidades o algo que se repite (miles, muchos). Varía, no repitas el mismo layout más de 2 veces seguidas.
+  "lluvia" para cantidades o algo que se repite. No repitas el mismo layout más de 2 veces seguidas.
+- Imagen: "video" usa un cuadro del propio video de ese momento (prefiérelo); "foto" busca una foto libre; "ia" genera una imagen;
+  "ninguna" solo texto. Máximo 3 entre "foto" e "ia" en total.
+- Ten en cuenta para qué es el video.
 - Si el usuario solo pregunta o conversa y no pide armar ni cambiar escenas, contesta en "respuesta" y deja "escenas": [].
 - Si ya hay escenas y pide un cambio, devuelve la lista completa con ese cambio y lo demás igual.
-- "texto" debe ser copiado de las palabras dichas en ese tramo, sin inventar.
-- Usa pocas imágenes "foto" o "ia" (máximo 3 en total); prefiere "video".
-- Imagen: "video" usa un cuadro del propio video de ese momento (lo mejor para mostrar el lugar o a la persona);
-  "foto" busca una foto libre; "ia" genera una imagen; "ninguna" solo texto.
 """
 
 
@@ -75,47 +107,108 @@ def transcript(p: dict) -> tuple[list[dict], dict]:
     return out, pl
 
 
-def _prompt_lines(words: list[dict]) -> str:
-    lines, cur = [], []
+END = re.compile(r"[.?!…;:][\"»”')\]]*$")
+COMMA = re.compile(r",[\"»”')\]]*$")
+# antes de estas palabras se puede cortar una frase larga sin que suene partida
+GOOD = set("y e o u ni que para pero porque pues si cuando donde mientras según segun como aunque sino hasta desde and or but because so when where which that".split())
+FAIR = set("de del en con a al por sin sobre entre in on with for of to".split())
+# una frase nunca termina en una de estas
+OPEN = GOOD | FAIR | set("""el la los las lo un una unos unas mi mis tu tus su sus nuestro nuestra nuestros nuestras este esta estos estas ese
+esa esos esas aquel cada muy más mas tan no se me te nos le les ha han he the a an my your his her our this these is are was""".split())
+MAXW, MAXS = 9, 3.8
+
+
+def _bare(t: str) -> str:
+    return re.sub(r"[^\wáéíóúñü]", "", t.lower())
+
+
+def phrases(words: list[dict]) -> list[tuple[int, int]]:
+    """Separa la voz en frases con sentido: puntuación primero, después comas y pausas, y las largas por donde respiran."""
+    n = len(words)
+    dur = lambda a, b: words[b]["t1"] - words[a]["t0"]  # noqa: E731
+    gap = lambda i: words[i + 1]["t0"] - words[i]["t1"] if i + 1 < n else 9  # noqa: E731
+    sents, a = [], 0
     for i, w in enumerate(words):
-        cur.append(f"[{i}]{w['text']}")
-        if re.search(r"[.?!…]$", w["text"]) or len(cur) >= 14:
-            lines.append(f"{words[i - len(cur) + 1]['t0']:.1f}s " + " ".join(cur))
-            cur = []
-    if cur:
-        lines.append(f"{words[len(words) - len(cur)]['t0']:.1f}s " + " ".join(cur))
-    return "\n".join(lines)
+        t = w["text"].strip()
+        if i == n - 1 or END.search(t) or gap(i) > 1.1 and _bare(t) not in OPEN:
+            sents.append((a, i))
+            a = i + 1
+    out = []
+    for a, b in sents:
+        parts, st = [], a
+        for i in range(a, b + 1):
+            if i == b or COMMA.search(words[i]["text"].strip()):
+                parts.append((st, i))
+                st = i + 1
+        # pedazos muy cortos entre comas: se unen al vecino de la misma oración
+        k = 0
+        while k < len(parts):
+            x, y = parts[k]
+            if len(parts) > 1 and dur(x, y) < 0.75:
+                near = [q for q in (k - 1, k + 1) if 0 <= q < len(parts)]
+                q = min(near, key=lambda q: dur(*parts[q]))
+                lo, hi = min(k, q), max(k, q)
+                if parts[hi][1] - parts[lo][0] < MAXW:
+                    parts[lo:hi + 1] = [(parts[lo][0], parts[hi][1])]
+                    k = max(0, lo - 1)
+                    continue
+            k += 1
+
+        def split(x, y):
+            m = y - x + 1
+            if m < 5 or m <= MAXW and dur(x, y) <= MAXS:
+                return [(x, y)]
+            best, cost = None, 1e9
+            for i in range(x + 1, y - 1):   # corte después de i; al menos 2 palabras a cada lado
+                nx, pv = _bare(words[i + 1]["text"]), _bare(words[i]["text"])
+                c = 0 if nx in GOOD else 2.2 if nx in FAIR else 4.5
+                c += 9 if pv in OPEN else 0
+                c += 3 if COMMA.search(words[i]["text"].strip()) and nx not in GOOD else 0   # no soltar un ítem de una lista
+                c -= min(2.5, gap(i) * 6)
+                c += abs((i - x + 1) - m / 2) / m * 9
+                if c < cost:
+                    best, cost = i, c
+            return split(x, best) + split(best + 1, y) if best is not None else [(x, y)]
+        for x, y in parts:
+            out += split(x, y)
+    return out
 
 
-def _key_words(ws: list[dict], n=2) -> str:
-    cand = [re.sub(r"[^\wáéíóúñü+$%]", "", w["text"], flags=re.I) for w in ws]
-    cand = [c for c in cand if c and c.lower() not in STOP]
-    if not cand:
-        return ws[0]["text"].strip(".,;:¿?¡!") if ws else ""
-    best = sorted(cand, key=len, reverse=True)[:n]
-    return " ".join(c for c in cand if c in best)[:40]
+def _show(ws: list[dict]) -> str:
+    return " ".join(w["text"].strip() for w in ws)
 
 
-def offline_plan(words: list[dict], style="video") -> dict:
-    """Plan sin IA: una escena por frase, con la palabra más larga resaltada."""
-    groups, cur = [], []
-    for i, w in enumerate(words):
-        cur.append(i)
-        dur = words[cur[-1]]["t1"] - words[cur[0]]["t0"]
-        if re.search(r"[.?!…,;]$", w["text"]) and dur > 1.2 or dur > 3.2:
-            groups.append(cur)
-            cur = []
-    if cur:
-        groups.append(cur)
+def _prompt_lines(words: list[dict], ph: list[tuple[int, int]]) -> str:
+    return "\n".join(f"{i + 1}. [{words[a]['t0']:.1f}s] {_show(words[a:b + 1])}" for i, (a, b) in enumerate(ph))
+
+
+def _key_words(ws: list[dict]) -> str:
+    """Sin IA: el tramo seguido de palabras con contenido que mejor resume la frase."""
+    ks = [_bare(w["text"]) for w in ws]
+    ok = [bool(k) and k not in STOP and k not in OPEN and k not in WEAK for k in ks]
+    best, score = None, -1.0
+    for i in range(len(ks)):
+        for j in range(i + 1, min(len(ks), i + 2) + 1):
+            if not all(ok[i:j]) or any(COMMA.search(w["text"].strip()) for w in ws[i:j - 1]):
+                continue
+            sc = sum(min(len(k), 11) for k in ks[i:j]) / (1.25 if j - i > 1 else 1) + i * 0.35
+            if sc > score:
+                best, score = (i, j), sc
+    if best is None:
+        i = max(range(len(ks)), key=lambda n: (ks[n] not in STOP, len(ks[n]))) if ks else 0
+        best = (i, i + 1)
+    return _show(ws[best[0]:best[1]])
+
+
+def offline_plan(words: list[dict], ph: list[tuple[int, int]], style="video") -> dict:
     lays = ["palabra", "circulo", "palabra", "imagen"]
-    sc = []
-    for gi, g in enumerate(groups):
-        ws = [words[i] for i in g]
-        lay = lays[gi % len(lays)]
-        sc.append({"desde": g[0], "hasta": g[-1], "texto": _key_words(ws), "sub": "",
-                   "layout": lay, "imagen": {"fuente": "video" if lay != "palabra" else "ninguna", "busqueda": ""},
-                   "nota": "Escena automática"})
-    return {"respuesta": "Armé una escena por frase con las palabras más fuertes.", "estilo": style, "escenas": sc}
+    return {"respuesta": "Armé una escena por frase con las palabras más fuertes.", "estilo": style,
+            "escenas": [_auto(words, i, a, b, lays[i % 4]) for i, (a, b) in enumerate(ph)]}
+
+
+def _auto(words, i, a, b, lay="palabra") -> dict:
+    return {"desde": a, "hasta": b, "texto": _key_words(words[a:b + 1]), "layout": lay,
+            "imagen": {"fuente": "video" if lay != "palabra" else "ninguna", "busqueda": ""}, "nota": ""}
 
 
 def _norm(t: str) -> str:
@@ -124,58 +217,37 @@ def _norm(t: str) -> str:
 
 
 def _spoken(x: dict, words: list[dict]) -> tuple[str, str, str]:
-    """(lo de antes, palabra grande, lo de después) usando solo lo que se dice en ese tramo (la IA a veces inventa)."""
-    span = [words[i]["text"].strip("¿?¡!.,;:…\"«»") for i in range(x["desde"], x["hasta"] + 1)]
-    keys = [_norm(w) for w in span]
-    want = [_norm(w) for w in str(x.get("texto") or "").split()]
-    # la seguidilla más larga de palabras pedidas que de verdad aparece junta en la voz
-    best = (0, 0)
-    for i in range(len(keys)):
-        j = i
-        while j < len(keys) and j - i < 3 and keys[j] in want:
-            j += 1
-        real = [k for k in keys[i:j] if k not in STOP]
-        if real and j - i > best[1] - best[0]:
-            best = (i, j)
-    if best[1] == 0:
-        cand = [i for i, k in enumerate(keys) if k and k not in STOP] or [len(keys) - 1]
-        i = max(cand, key=lambda n: len(keys[n]))
-        best = (i, i + 1)
-    i, j = best
-    while j - i > 1 and keys[i] in STOP:
-        i += 1
-    while j - i > 1 and keys[j - 1] in STOP:
+    """(lo de antes, palabra grande, lo de después): la frase completa, tal como se dice."""
+    ws = words[x["desde"]:x["hasta"] + 1]
+    keys = [_norm(w["text"]) for w in ws]
+
+    def find(t):
+        want = [k for k in (_norm(w) for w in str(t or "").split()) if k]
+        for m in range(min(3, len(want)), 0, -1):       # la clave pedida, o el pedazo más largo que sí se dice
+            for o in range(len(want) - m + 1):
+                for i in range(len(keys) - m + 1):
+                    if keys[i:i + m] == want[o:o + m] and any(_bare(w["text"]) not in OPEN | STOP | WEAK for w in ws[i:i + m]):
+                        return i, i + m
+        return None
+    i, j = find(x.get("texto")) or find(_key_words(ws)) or (0, 1)
+    while j - i > 1 and _bare(ws[j - 1]["text"]) in OPEN:
         j -= 1
-    return " ".join(span[max(0, i - 7):i]), " ".join(span[i:j]), " ".join(span[j:j + 7])
+    clean = lambda t: t.strip().strip(".,;:…\"«»").strip()  # noqa: E731
+    return clean(_show(ws[:i])), clean(_show(ws[i:j])), clean(_show(ws[j:]))
 
 
-def _tidy(raw: list[dict], words: list[dict]) -> list[dict]:
-    """Escenas en orden, sin huecos ni solapes, de 4,5 s como máximo."""
-    raw.sort(key=lambda x: (x["desde"], x["hasta"]))
-    out, at = [], 0
-
-    def fill(a, b):
-        for g in offline_plan(words[a:b + 1])["escenas"]:
-            out.append({**g, "desde": g["desde"] + a, "hasta": g["hasta"] + a, "nota": ""})
+def _tidy(raw: list[dict], words: list[dict], ph: list[tuple[int, int]]) -> list[dict]:
+    """Una escena por frase, siempre: la IA decide el contenido, no dónde se corta."""
+    by = {}
     for x in raw:
-        if x["hasta"] < at:
-            continue
-        x["desde"] = max(x["desde"], at)
-        if x["desde"] > at:
-            if x["desde"] - at <= 3 and (out or x["desde"] <= 3):   # hueco chico: lo absorbe esta escena
-                x["desde"] = at
-            else:
-                fill(at, x["desde"] - 1)
-        if words[x["hasta"]]["t1"] - words[x["desde"]]["t0"] > 4.5:
-            n0 = len(out)
-            fill(x["desde"], x["hasta"])
-            if len(out) > n0:   # la primera parte conserva la idea de la IA
-                out[n0].update({k: x[k] for k in ("layout", "imagen", "nota", "texto") if x.get(k)})
-        else:
-            out.append(x)
-        at = x["hasta"] + 1
-    if at < len(words):
-        fill(at, len(words) - 1)
+        try:
+            by.setdefault(int(x.get("frase")) - 1, x)
+        except (TypeError, ValueError):
+            pass
+    out = []
+    for i, (a, b) in enumerate(ph):
+        x = by.get(i)
+        out.append({**x, "desde": a, "hasta": b, "texto": x.get("clave") or ""} if x else _auto(words, i, a, b))
     return out
 
 
@@ -280,7 +352,11 @@ def run(pid: str, text: str, prog=lambda f, m="": None) -> dict:
     cur = [a for a in (p.get("anims") or []) if a.get("auto") == "asistente"]
     now = ("Escenas actuales: " + "; ".join(f"{a['start']:.1f}s «{a['text']}» ({a.get('layout')}, {a.get('estilo')})" for a in cur) + "\n"
            if cur else "")
-    msgs.append({"role": "user", "content": now + f"Duración del video: {pl['total']:.1f} s.\nTranscripción:\n{_prompt_lines(words)}\n\n"
+    ph = phrases(words)
+    st0 = p["settings"]
+    pur = PURPOSES.get(st0.get("purpose") or "")
+    now += f"Formato: {E.FORMATS.get(st0.get('format'), {}).get('label', '')}.\n" + (f"Para qué es: {pur['label']} — {pur['guide']}.\n" if pur else "")
+    msgs.append({"role": "user", "content": now + f"Duración del video: {pl['total']:.1f} s.\nFrases:\n{_prompt_lines(words, ph)}\n\n"
                                             f"Pedido: {text}"})
     engine_used = "automático"
     try:
@@ -295,23 +371,12 @@ def run(pid: str, text: str, prog=lambda f, m="": None) -> dict:
             _say(pid, f"No pude responder: {str(ex)[:200]}. Inténtalo de nuevo en un momento.")
             return {"escenas": 0}
         style = next((k for k in ("papel", "negro", "rojo") if re.search(rf"\b{k}\b", text, re.I)), "video")
-        plan = offline_plan(words, style)
+        plan = offline_plan(words, ph, style)
         engine_used = "automático"
         plan["respuesta"] = f"No pude usar la IA: {str(ex)[:200]}. Armé una versión automática, una escena por frase."
     est = plan.get("estilo") if plan.get("estilo") in S.STYLES else "video"
     raw_sc = [x for x in plan.get("escenas", []) if isinstance(x, dict)]
-    clean = []
-    for x in raw_sc:
-        try:
-            a_, b_ = int(x.get("desde", 0)), int(x.get("hasta", 0))
-        except Exception:
-            continue
-        a_, b_ = max(0, min(a_, len(words) - 1)), max(0, min(b_, len(words) - 1))
-        if b_ < a_:
-            a_, b_ = b_, a_
-        x["desde"], x["hasta"] = a_, b_
-        clean.append(x)
-    clean = _tidy(clean, words)
+    clean = raw_sc if raw_sc and "desde" in raw_sc[0] and "frase" not in raw_sc[0] else _tidy(raw_sc, words, ph)
     slow_until = time.time() + 100   # tiempo total para fotos e imágenes de internet; pasado eso, cuadros del video
     geo = E.geometry(p["settings"].get("format", "vertical"), 1080)
     img_dir = E.project_dir(pid) / "media" / "escenas"
@@ -351,12 +416,21 @@ def run(pid: str, text: str, prog=lambda f, m="": None) -> dict:
             _say(pid, note, scenes=[{"id": b["id"], "img": Path(b["img"]).name if b["img"] else "", "text": b["text"],
                                      "estilo": b["estilo"]} for b in batch])
 
+    box = {"off": 0}
+
     def apply(q):
         q["settings"]["subtitles"] = False   # las escenas ya llevan las palabras; con subtítulos se repetirían
         q["anims"] = [a for a in (q.get("anims") or []) if a.get("auto") != "asistente"] + new
+        box["off"] = 0
+        for a in q["anims"]:   # títulos que quedarían encima de una escena: se apagan (no se borran)
+            t, d = float(a.get("start") or 0), float(a.get("dur") or 0)
+            if a.get("auto") != "asistente" and a.get("on", True) and any(t < n["start"] + n["dur"] and t + d > n["start"] for n in new):
+                a["on"] = False
+                box["off"] += 1
         E.add_log(q, "claude" if engine_used == "claude" else "auto",
                   f"Asistente: {len(new)} escenas animadas ({S.STYLE_LABEL[est].lower()}).")
     E.update(pid, apply)
-    _say(pid, f"Coloqué {len(new)} escenas y apagué los subtítulos para que el texto no se repita. "
-              "Toca una escena para cambiarla.")
+    _say(pid, f"Coloqué {len(new)} escenas, una por frase, y apagué los subtítulos para que el texto no se repita. "
+              + (f"También oculté {box['off']} títulos que quedaban encima; siguen en Títulos por si los quieres. " if box["off"] else "")
+              + "Toca una escena para cambiarla.")
     return {"escenas": len(new), "motor": engine_used}

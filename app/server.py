@@ -610,6 +610,9 @@ class H(BaseHTTPRequestHandler):
                 return self.send_file(E.brand_dir(parts[1]) / Path(parts[2]).name)
             if parts[0] == "media" and len(parts) >= 3:
                 return self.media(parts, q)
+            if parts == ["api", "ia", "session"]:
+                import ai
+                return self.send_json(ai.plan_session())
             if parts[:2] == ["api", "ia"]:
                 import ai
                 import escenas as SC
@@ -631,6 +634,7 @@ class H(BaseHTTPRequestHandler):
             if parts[:2] == ["api", "meta"]:
                 looks = {k: {"label": v["label"], "css": v["css"]} for k, v in E.LOOKS.items()}
                 return self.send_json({"presets": E.PRESETS, "fonts": E.FONTS, "defaults": E.DEFAULT_SETTINGS,
+                                       "purposes": __import__("asistente").PURPOSES,
                                        "formats": E.FORMATS, "looks": looks, "transitions": list(E.TRANSITIONS),
                                        "fontEm": E.FONT_EM, "home": str(E.HOME), "engine": engine_name(),
                                        "exportsRoot": str(E.exports_root())})
@@ -734,6 +738,9 @@ class H(BaseHTTPRequestHandler):
             if parts == ["api", "ia"]:
                 import ai
                 return self.send_json(ai.save_conf(self.body_json()))
+            if parts == ["api", "ia", "login"]:
+                import ai
+                return self.send_json(ai.plan_login())
             if parts == ["api", "ia", "test"]:
                 import ai
                 b = self.body_json()

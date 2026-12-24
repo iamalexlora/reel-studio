@@ -7,7 +7,11 @@ on:
       - "mac/**"
       - "assets/**"
       - ".github/workflows/app-mac.yml"
-  workflow_dispatch:   # en otra rama solo construye y prueba, sin publicar
+  workflow_dispatch:   # en otra rama construye y prueba; publica solo si se marca
+    inputs:
+      publicar:
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -24,7 +28,7 @@ jobs:
       - name: Probar la actualización completa
         run: python3 mac/prueba_actualizar.py dist/Zenda.dmg
       - name: Publicar en Releases
-        if: github.ref_name == 'mac'
+        if: github.ref_name == 'mac' || inputs.publicar
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

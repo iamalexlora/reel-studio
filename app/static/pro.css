@@ -1,4 +1,4 @@
-/* Reel Studio — interfaz de edición.
+/* Montara — interfaz de edición.
    Grises neutros para no alterar cómo se percibe el color del video, un solo acento (el amarillo del logo)
    y superficies planas separadas por líneas. Se carga después de styles.css y manda sobre él. */
 :root {
@@ -210,7 +210,6 @@ dialog::backdrop { background: rgba(0, 0, 0, .5); }
 .made-facts span { border-radius: 4px; }
 .fresh { animation: none; }
 .news .nv b { color: var(--ink); } .badge { background: var(--cta); color: #1A1705; border-radius: 3px; }
-.splash-name span:nth-child(n+6) { background: none; color: inherit; }
 #app.enter, #app.reveal > *, #app.reveal .toolbar, #app.reveal .viewer, #app.reveal .timeline { animation-duration: .18s; animation-delay: 0s; animation-name: fadeIn; }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
@@ -224,3 +223,55 @@ dialog::backdrop { background: rgba(0, 0, 0, .5); }
 @media (max-height: 760px) { .tabs button { padding: 5px 0 4px; } .tabs button svg { width: 18px; height: 18px; } }
 
 .trans { grid-template-columns: repeat(3, 1fr); } .trans button { padding: 7px 4px; font-weight: 500; }
+
+/* ---------- cámara y LUTs ---------- */
+.lutlist { max-height: 330px; overflow: auto; }
+.lutlist .look { position: relative; } .lutlist canvas { display: block; width: 100%; aspect-ratio: 3 / 2; border-radius: 3px; background: var(--well); }
+.lutlist .look div { aspect-ratio: 3 / 2; height: auto; }
+.lutlist i { position: absolute; top: 5px; right: 5px; width: 20px; height: 20px; border-radius: 4px; background: rgba(0, 0, 0, .62); color: #fff; font: 500 14px/19px var(--font); text-align: center; opacity: 0; }
+.lutlist .look:hover i, .lutlist i:focus-visible { opacity: 1; }
+.camlist { display: grid; gap: 6px; margin: 0 0 10px; max-height: 210px; overflow: auto; }
+.camlist label { display: grid; grid-template-columns: minmax(0, 1fr) 168px; gap: 8px; align-items: center; }
+.camlist span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+
+.lutlist { grid-template-columns: repeat(3, 1fr); align-items: start; } .lutlist .look { display: block; }
+.lutlist .look span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 4px 3px; }
+
+/* ---------- inicio ---------- */
+.home-brand { display: flex; align-items: center; gap: 11px; } .home-brand .mk { height: 30px; } .home-btn .mk { height: 17px; color: var(--ink); }
+.home-brand b { font: 600 23px/1 "Poppins SemiBold", var(--font); letter-spacing: -.03em; }
+.home-kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 0 0 34px; }
+.home-kinds button { display: flex; align-items: center; gap: 14px; min-height: 74px; padding: 14px 16px; text-align: left; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); cursor: pointer; }
+.home-kinds button:hover { border-color: var(--edge-hi); } .home-kinds button:hover i { border-color: var(--cta); }
+.home-kinds i { flex: none; border: 2px solid var(--muted); border-radius: 3px; margin: 0 auto; } .home-kinds span { flex: 1; min-width: 0; }
+.home-kinds b { display: block; font-weight: 600; } .home-kinds small { color: var(--muted); font-size: 12px; line-height: 1.35; display: block; margin-top: 2px; }
+.home-win > .home-top { margin-bottom: 34px; }
+
+/* ---------- Liquid Glass (opcional) ---------- */
+:root.glass-on { --surface: rgba(30, 30, 30, .46); --raised: rgba(44, 44, 43, .74); --well: rgba(0, 0, 0, .30); --field: rgba(255, 255, 255, .09); --field-hi: rgba(255, 255, 255, .16);
+  --line: rgba(255, 255, 255, .10); --edge: rgba(255, 255, 255, .16); --edge-hi: rgba(255, 255, 255, .34); --muted: #BDBCB6; --ink: #F5F5F3;
+  --rimg: inset 0 1px 0 rgba(255, 255, 255, .30), inset 1px 0 0 rgba(255, 255, 255, .09), inset 0 -1px 0 rgba(255, 255, 255, .07), 0 10px 30px rgba(0, 0, 0, .26); }
+:root.glass-on[data-theme="light"], :root.glass-on[data-theme="auto"].sys-light { --surface: rgba(255, 255, 255, .56); --raised: rgba(255, 255, 255, .82); --well: rgba(0, 0, 0, .10); --field: rgba(255, 255, 255, .50); --field-hi: rgba(255, 255, 255, .80);
+  --line: rgba(0, 0, 0, .09); --edge: rgba(0, 0, 0, .15); --edge-hi: rgba(0, 0, 0, .34); --muted: #4C4B46; --ink: #161614;
+  --rimg: inset 0 1px 0 rgba(255, 255, 255, .95), inset 1px 0 0 rgba(255, 255, 255, .5), 0 10px 26px rgba(0, 0, 0, .12); }
+.glass-on .backdrop { display: block; position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--bg); }
+.glass-on .backdrop::before { content: ""; position: absolute; inset: -90px; background: var(--amb, none) center/cover, radial-gradient(60% 80% at 20% 15%, #5b5033, transparent), radial-gradient(70% 80% at 85% 90%, #33474c, transparent); filter: blur(56px) saturate(1.35) brightness(.72); }
+.glass-on[data-theme="light"] .backdrop::before, .glass-on[data-theme="auto"].sys-light .backdrop::before { filter: blur(56px) saturate(1.2) brightness(1.18); opacity: .75; }
+.glass-on body, .glass-on #home, :root.glass-on[data-theme="light"] #home, :root.glass-on[data-theme="auto"].sys-light #home { background: transparent; }
+.glass-on body { background: var(--bg); isolation: isolate; }
+.glass-on #app { gap: 8px; padding: 8px; }
+html.glass-on.mac-app #app { padding-top: 34px; }
+.glass-on .toolbar, .glass-on .tabs, .glass-on .panels, .glass-on .timeline, .glass-on .home-top {
+  -webkit-backdrop-filter: blur(26px) saturate(1.7); backdrop-filter: blur(26px) saturate(1.7); border: 0; border-radius: 16px; box-shadow: var(--rimg); }
+.glass-on .toolbar { border-radius: 15px; } .glass-on .viewer { background: transparent; border: 0; }
+.glass-on .timeline { overflow: hidden; }
+.glass-on .menu, .glass-on dialog { -webkit-backdrop-filter: blur(34px) saturate(1.7); backdrop-filter: blur(34px) saturate(1.7); border-radius: 16px; box-shadow: var(--rimg), 0 24px 60px rgba(0, 0, 0, .42); }
+.glass-on .btn, .glass-on .hbtn, .glass-on .seg, .glass-on .seg button, .glass-on input, .glass-on select, .glass-on textarea { border-radius: 9px; }
+.glass-on .btn:not(.primary):not(.magic):not(.ghost) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16); }
+.glass-on select option { background: #2a2a29; color: #f5f5f3; }
+.glass-on[data-theme="light"] select option { background: #fff; color: #161614; }
+@media (prefers-reduced-transparency: reduce) { :root.glass-on { --surface: #1c1c1c; --raised: #262626; } }
+.glass-on .home-win { background: transparent; } .glass-on .home-top { padding: 12px 14px 12px 18px; }
+.glass-on .home-kinds button, .glass-on .hcard { background: var(--surface) !important; border: 0 !important; border-radius: 16px !important; box-shadow: var(--rimg) !important; -webkit-backdrop-filter: blur(26px) saturate(1.7); backdrop-filter: blur(26px) saturate(1.7); }
+.glass-on .tabs button { padding: 5px 0 4px; } .glass-on .tabs { overflow-y: auto; scrollbar-width: none; }
+.glass-on .tl-bar .btn { box-shadow: none !important; }

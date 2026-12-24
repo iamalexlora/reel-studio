@@ -1,4 +1,4 @@
-"""Reel Studio — servidor local. Abre http://localhost:8765"""
+"""Montara — servidor local. Abre http://localhost:8765"""
 from __future__ import annotations
 
 import json
@@ -64,6 +64,8 @@ def process_clip(pid: str, cid: str, transcribe=None):
     c = E.clip_by_id(p, cid)
     try:
         info = E.probe(E.clip_path(p, c))
+        import luts
+        info["log"] = c.get("log") or ("" if info.get("hdr") else luts.detect_log(E.clip_path(p, c)))
     except Exception as ex:
         E.update(pid, lambda q: E.remove_clip(q, cid))
         raise RuntimeError(f"No pude leer «{c['name']}»: {ex}")
@@ -75,8 +77,9 @@ def process_clip(pid: str, cid: str, transcribe=None):
         cc = E.clip_by_id(q, cid)
         cc.update(info)
         cc["status"] = "en cola"
-        if not q["timeline"] and not q["broll"] and len(q["clips"]) == 1 and info["width"] > info["height"] * 1.05:
-            q["settings"]["format"] = "horizontal"
+        if not q["settings"].get("formatSet") and not q["timeline"] and not q["broll"] and len(q["clips"]) == 1 and info["width"] > info["height"] * 1.05:
+            open_gate = abs(info["width"] / info["height"] - 1.5) < 0.02
+            q["settings"]["format"] = "3:2" if open_gate else "horizontal"
         if not any(i.get("clip") == cid for i in q["timeline"]) and not any(b.get("clip") == cid for b in q["broll"]):
             q["timeline"].append({"clip": cid, "in": 0.0, "out": round(info["duration"], 3)})
     E.update(pid, fn)
@@ -208,7 +211,7 @@ def import_link(pid: str, url: str, as_: str) -> dict:
         try:
             import yt_dlp
         except ImportError:
-            raise RuntimeError("Falta el componente para bajar enlaces. Actualiza Reel Studio y vuelve a intentar.")
+            raise RuntimeError("Falta el componente para bajar enlaces. Actualiza Montara y vuelve a intentar.")
         d = E.project_dir(pid)
         tmp = d / "work" / "descargas" / uuid.uuid4().hex[:8]
         tmp.mkdir(parents=True, exist_ok=True)
@@ -631,6 +634,12 @@ class H(BaseHTTPRequestHandler):
                                        "formats": E.FORMATS, "looks": looks, "transitions": list(E.TRANSITIONS),
                                        "fontEm": E.FONT_EM, "home": str(E.HOME), "engine": engine_name(),
                                        "exportsRoot": str(E.exports_root())})
+            if parts[:2] == ["api", "luts"]:
+                import luts
+                if len(parts) == 3:
+                    f = luts.path(parts[2])
+                    return self.send_file(f) if f else self.send_json({"error": "no existe"}, 404)
+                return self.send_json(luts.listing())
             if parts[:2] == ["api", "brands"]:
                 return self.send_json(E.list_brands())
             if parts[:2] == ["api", "projects"] and len(parts) == 2:
@@ -767,6 +776,19 @@ class H(BaseHTTPRequestHandler):
                 shutil.copyfile(src, dest)
                 j = process_clip(pid, c["id"])
                 return self.send_json({"project": E.load(pid), "job": j})
+            if parts == ["api", "luts"]:
+                import luts
+                import tempfile
+                fn = (q.get("filename") or ["LUT.cube"])[0]
+                if Path(fn).suffix.lower() != ".cube" or int(self.headers.get("Content-Length") or 0) > 60 << 20:
+                    return self.send_json({"error": "El LUT debe ser un archivo .cube."}, 400)
+                with tempfile.TemporaryDirectory() as td:
+                    receive(self, Path(td) / "lut")
+                    data = (Path(td) / "lut").read_bytes()
+                try:
+                    return self.send_json(luts.add(Path(fn).stem, data))
+                except ValueError as ex:
+                    return self.send_json({"error": str(ex)}, 400)
             if parts == ["api", "brands"]:
                 return self.send_json(E.save_brand(self.body_json()))
             if parts[:2] == ["api", "brands"] and len(parts) == 4:
@@ -850,6 +872,13 @@ class H(BaseHTTPRequestHandler):
             dest = d / f"referencia{ext}"
             receive(self, dest)
             return self.send_json(start_reference(pid, dest, Path(fn).stem))
+        if action == "thumbs":   # el clip cambió de conversión de color: se rehacen sus miniaturas
+            p = E.load(pid)
+            for cid in self.body_json().get("clips") or []:
+                c = E.clip_by_id(p, cid)
+                if c and c.get("hasVideo", True):
+                    E.make_clip_media(p, c, only_thumbs=True)
+            return self.send_json({"ok": True})
         if action == "variants":
             return self.send_json(make_variants(pid, self.body_json()))
         if action == "variant-apply":
@@ -1025,7 +1054,7 @@ class H(BaseHTTPRequestHandler):
                     for c in cur["clips"]:
                         e = edits.get(c["id"])
                         if e:
-                            for k in ("name", "adjust", "gain", "fit", "cropX", "cropY", "speech", "muted"):
+                            for k in ("name", "adjust", "gain", "fit", "cropX", "cropY", "speech", "muted", "log"):
                                 if k in e:
                                     c[k] = e[k]
                 try:
@@ -1060,6 +1089,10 @@ class H(BaseHTTPRequestHandler):
                     else:
                         p["reference"] = None
                 return self.send_json(E.update(parts[2], fn))
+            if parts[:2] == ["api", "luts"] and len(parts) == 3:
+                import luts
+                luts.remove(parts[2])
+                return self.send_json({"ok": True})
             if parts[:2] == ["api", "brands"] and len(parts) == 3:
                 E.delete_brand(parts[2])
                 return self.send_json({"ok": True})
@@ -1103,7 +1136,7 @@ def main():
     srv = ThreadingHTTPServer(("127.0.0.1", PORT), H)
     srv.daemon_threads = True
     url = f"http://localhost:{PORT}"
-    print(f"Reel Studio listo en {url}  (proyectos en {E.PROJECTS_DIR})", flush=True)
+    print(f"Montara listo en {url}  (proyectos en {E.PROJECTS_DIR})", flush=True)
     if "--open" in sys.argv:
         threading.Timer(0.6, lambda: webbrowser.open(url)).start()
     try:

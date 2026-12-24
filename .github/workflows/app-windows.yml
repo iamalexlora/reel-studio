@@ -34,5 +34,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          Compress-Archive -Path dist\Montara-Setup.exe -DestinationPath dist\Montara-Windows.zip -Force
           gh release delete windows --yes --cleanup-tag 2>$null
-          gh release create windows dist/ReelStudio-Setup.exe --target "${{ github.sha }}" --title "Reel Studio para Windows" --notes "Ejecuta ReelStudio-Setup.exe. El programa avisa cuando hay una versión nueva. Build: ${{ github.sha }}"
+          gh release create windows dist/Montara-Setup.exe dist/Montara-Windows.zip --target "${{ github.sha }}" --title "Montara para Windows" --notes "Ejecuta Montara-Setup.exe. El programa avisa cuando hay una versión nueva. Build: ${{ github.sha }}"

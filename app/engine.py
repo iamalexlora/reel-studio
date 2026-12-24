@@ -1,4 +1,4 @@
-"""Reel Studio — motor de edición (v2, multiclip).
+"""Montara — motor de edición (v2, multiclip).
 
 Un proyecto tiene varios clips. Los clips "principales" forman la secuencia (con su voz),
 los de "apoyo" (b-roll) se superponen encima. Encima de todo: color, transiciones, música,
@@ -218,7 +218,7 @@ DEFAULT_SETTINGS = {
     "pace": 2.5,               # segundos por toma de apoyo / montaje
     "transition": {"type": "corte", "dur": 0.4},
     "grade": {"look": "natural", "exposure": 0, "contrast": 0, "saturation": 0,
-              "temperature": 0, "tint": 0, "vignette": 0},
+              "temperature": 0, "tint": 0, "vignette": 0, "lut": "", "lutMix": 1},
     "music": {"file": "", "name": "", "volume": 0.35, "duck": True, "fadeIn": 1.0, "fadeOut": 2.0,
               "start": 0.0, "beatSync": False, "tempo": 0, "beats": [], "duration": 0},
     "brand": "",
@@ -237,6 +237,8 @@ FORMATS = {
     "4:5":        {"label": "Feed 4:5", "w": 1080, "h": 1350},
     "5:4":        {"label": "Feed horizontal 5:4", "w": 1350, "h": 1080},
     "cuadrado":   {"label": "Cuadrado 1:1", "w": 1080, "h": 1080},
+    "3:2":        {"label": "Open Gate 3:2", "w": 1620, "h": 1080},
+    "cine":       {"label": "Cine 2.39:1", "w": 1920, "h": 804},
 }
 RESOLUTIONS = {"720": 720, "1080": 1080, "1440": 1440, "2160": 2160}
 
@@ -382,12 +384,14 @@ def slug(text: str) -> str:
 
 
 def exports_root() -> Path:
-    """Carpeta donde salen los videos: ~/Movies/Reel Studio (Películas en la Mac) o ~/Videos/Reel Studio en Windows."""
+    """Carpeta donde salen los videos: Películas/Montara en la Mac o Videos/Montara en Windows."""
     if os.environ.get("REEL_EXPORTS"):
         return Path(os.environ["REEL_EXPORTS"])
     if os.environ.get("REEL_HOME"):
         return HOME / "exportados"
-    return Path.home() / ("Videos" if IS_WIN else "Movies") / "Reel Studio"
+    base = Path.home() / ("Videos" if IS_WIN else "Movies")
+    old = base / "Reel Studio"   # nombre anterior del programa: quien ya tenía videos ahí los sigue encontrando
+    return old if old.is_dir() else base / "Montara"
 
 
 def export_dirs(p: dict) -> list[Path]:
@@ -536,7 +540,7 @@ def probe(path: Path) -> dict:
     return {"width": w, "height": h, "fps": round(fps, 3), "duration": dur, "hasAudio": a is not None,
             "hasVideo": True, "vcodec": v.get("codec_name", ""), "pixfmt": v.get("pix_fmt", ""),
             "color": {"transfer": trc, "primaries": v.get("color_primaries", "") or "",
-                      "space": v.get("color_space", "") or ""},
+                      "space": v.get("color_space", "") or "", "range": v.get("color_range", "") or ""},
             "hdr": trc in ("arib-std-b67", "smpte2084")}
 
 
@@ -544,23 +548,29 @@ BROWSER_OK = {"h264", "hevc", "vp9", "av1", "vp8"}
 
 
 def needs_proxy(c: dict) -> bool:
-    return c.get("vcodec") not in BROWSER_OK or ("10" in c.get("pixfmt", "") and c.get("vcodec") == "h264")
+    return c.get("vcodec") not in BROWSER_OK or ("10" in c.get("pixfmt", "") and c.get("vcodec") == "h264") \
+        or any(x in c.get("pixfmt", "") for x in ("422", "444", "12"))
 
 
-def make_clip_media(p: dict, c: dict):
+def make_clip_media(p: dict, c: dict, only_thumbs: bool = False):
     """Tira de fotogramas, miniatura, forma de onda y, si hace falta, copia para la vista previa."""
     d = project_dir(p["id"]) / "media"
     d.mkdir(exist_ok=True)
     src = clip_path(p, c)
     dur = max(c.get("duration", 1), 0.1)
     n = 24
+    import luts
+    lf = luts.ffmpeg({"settings": {}}, c)   # miniaturas ya convertidas si el clip está en log
+    lf = "," + lf if lf else ""
     for args in (
-        ["-i", str(src), "-vf", f"fps={n / dur:.5f},scale=-2:120,crop='min(iw,96)':120,tile={n}x1",
+        ["-i", str(src), "-vf", f"fps={n / dur:.5f},scale=-2:120,crop='min(iw,96)':120{lf},tile={n}x1",
          "-frames:v", "1", "-q:v", "5", str(d / f"{c['id']}_strip.jpg")],
-        ["-ss", f"{min(1.0, dur / 3):.2f}", "-i", str(src), "-frames:v", "1", "-vf", "scale=-2:360",
+        ["-ss", f"{min(1.0, dur / 3):.2f}", "-i", str(src), "-frames:v", "1", "-vf", "scale=-2:360" + lf,
          "-q:v", "4", str(d / f"{c['id']}_thumb.jpg")],
     ):
         subprocess.run([FFMPEG, "-v", "error", "-y"] + args, capture_output=True)
+    if only_thumbs:
+        return
     if c.get("hasAudio"):
         subprocess.run([FFMPEG, "-v", "error", "-y", "-i", str(src), "-filter_complex",
                         "aformat=channel_layouts=mono,showwavespic=s=1600x100:colors=#9A9AA0|#9A9AA0:scale=sqrt",
@@ -1055,7 +1065,7 @@ def caption_groups(p: dict, pl: dict) -> list[list[dict]]:
     kept.sort(key=lambda x: x["s"])
     max_words = max(1, int(st.get("maxWords", 3)))
     max_chars = 16 if st.get("size", 80) >= 150 else (34 if st.get("box") else 26)
-    if p["settings"].get("format") in ("horizontal", "5:4"):
+    if p["settings"].get("format") in ("horizontal", "5:4", "3:2", "cine"):
         max_chars = int(max_chars * 1.6)
     groups, cur = [], []
     for w in kept:
@@ -1642,6 +1652,10 @@ def grade_filters(p: dict, c: dict, sdr_from_hdr: bool) -> str:
     parts = []
     if sdr_from_hdr:
         parts.append(hdr_to_sdr(c or {}))
+    import luts
+    lf = luts.ffmpeg(p, c)
+    if lf:
+        parts.append(lf)
     look = LOOKS.get(g.get("look", "natural"), LOOKS["natural"])["ff"]
     if look:
         parts.append(look)
@@ -1666,6 +1680,8 @@ def grade_filters(p: dict, c: dict, sdr_from_hdr: bool) -> str:
 def grading_active(p: dict) -> bool:
     g = p["settings"].get("grade", {})
     if g.get("look", "natural") != "natural":
+        return True
+    if (g.get("lut") and float(g.get("lutMix", 1) or 0) > 0.004) or any(c.get("log") for c in p["clips"]):
         return True
     if any(abs(float(g.get(k, 0))) > 0.005 for k in ("exposure", "contrast", "saturation", "temperature", "tint", "vignette")):
         return True
@@ -1888,7 +1904,7 @@ def render(p: dict, opts: dict, progress=lambda f, msg="": None) -> dict:
     pieces_dir.mkdir(parents=True, exist_ok=True)
     (d / "media").mkdir(exist_ok=True)
     stamp = time.strftime("%Y%m%d-%H%M%S")
-    tag = {"vertical": "9x16", "horizontal": "16x9", "4:5": "4x5", "5:4": "5x4", "cuadrado": "1x1"}.get(fmt, fmt)
+    tag = {"vertical": "9x16", "horizontal": "16x9", "4:5": "4x5", "5:4": "5x4", "cuadrado": "1x1", "3:2": "3x2", "cine": "2.39"}.get(fmt, fmt)
     exp = export_dirs(p)[0]
     exp.mkdir(parents=True, exist_ok=True)
     if not preview and str(exp) not in p.get("exportFolders", []):
@@ -1903,7 +1919,7 @@ def render(p: dict, opts: dict, progress=lambda f, msg="": None) -> dict:
         out_file = d / "media" / "preview.mp4"
     else:
         ext = ".mov" if codec == "prores" else ".mp4"
-        out_file = exp / f"{slug(p['name'])}-{tag}-{min(geo['W'], geo['H'])}p-{fps}fps-{stamp}{ext}"
+        out_file = exp / f"{slug(p['name'])}-{tag}-{res}p-{fps}fps-{stamp}{ext}"
     tmp_out = out_file.with_name(out_file.stem + ".tmp" + out_file.suffix)
 
     # 1. Piezas (caché: si nada cambió en un clip, no se vuelve a renderizar)
@@ -1934,7 +1950,7 @@ def render(p: dict, opts: dict, progress=lambda f, msg="": None) -> dict:
         else:
             c = clip_by_id(p, itm["clip"])
             src = clip_path(p, c)
-            key = _piece_key(base_key, "clip", c["id"], src.stat().st_mtime, itm["segs"], c.get("adjust"),
+            key = _piece_key(base_key, "clip", c["id"], src.stat().st_mtime, itm["segs"], c.get("adjust"), c.get("log"),
                              c.get("gain"), c.get("fit"), c.get("cropX"), c.get("cropY"), c.get("muted"))
             f = pieces_dir / f"{key}.mov"
             if not f.exists():
@@ -1945,7 +1961,7 @@ def render(p: dict, opts: dict, progress=lambda f, msg="": None) -> dict:
     for i, (c, at, segs) in enumerate(broll_jobs):
         progress(0.02 + 0.5 * (len(items) + i) / max(1, n_jobs), f"Preparando apoyo {i + 1}…")
         src = clip_path(p, c)
-        key = _piece_key(base_key, "broll", c["id"], src.stat().st_mtime, segs, c.get("adjust"),
+        key = _piece_key(base_key, "broll", c["id"], src.stat().st_mtime, segs, c.get("adjust"), c.get("log"),
                          c.get("fit"), c.get("cropX"), c.get("cropY"))
         f = pieces_dir / f"{key}.mov"
         if not f.exists():

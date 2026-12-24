@@ -1,10 +1,10 @@
 """Animaciones (títulos, textos, nombres, llamadas a la acción, datos) hechas con HyperFrames.
 
 Cada animación es una página HTML con GSAP. La misma página se usa para:
-  - la vista previa en vivo dentro de Reel Studio (un iframe que se adelanta al tiempo del video), y
+  - la vista previa en vivo dentro de Montara (un iframe que se adelanta al tiempo del video), y
   - el render final: HyperFrames la graba con fondo transparente (ProRes 4444) y ffmpeg la pone encima.
 
-HyperFrames necesita Node 22 y un Chrome sin ventana. Reel Studio los descarga solo, una vez,
+HyperFrames necesita Node 22 y un Chrome sin ventana. Montara los descarga solo, una vez,
 dentro de ~/ReelStudio/runtime/anim (nada se instala en el resto de la computadora).
 """
 from __future__ import annotations

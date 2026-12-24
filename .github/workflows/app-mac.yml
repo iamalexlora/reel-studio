@@ -22,14 +22,15 @@ jobs:
       - name: Construir la app y el DMG
         run: bash mac/build.sh
       - name: Probar la actualización completa
-        run: python3 mac/prueba_actualizar.py dist/ReelStudio.dmg
+        run: python3 mac/prueba_actualizar.py dist/Montara.dmg
       - name: Publicar en Releases
         if: github.ref_name == 'mac'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          (cd dist && zip -q -9 Montara-Mac.zip Montara.dmg)
           gh release delete app --yes --cleanup-tag || true
-          gh release create app dist/ReelStudio.dmg \
-            --target "${{ github.sha }}" --title "Reel Studio para Mac" \
-            --notes "Abre el DMG y arrastra Reel Studio a Aplicaciones. El programa avisa cuando hay una versión nueva. Build: ${{ github.sha }}" \
+          gh release create app dist/Montara.dmg dist/Montara-Mac.zip \
+            --target "${{ github.sha }}" --title "Montara para Mac" \
+            --notes "Abre el DMG y arrastra Montara a Aplicaciones. El programa avisa cuando hay una versión nueva. Build: ${{ github.sha }}" \
             --latest

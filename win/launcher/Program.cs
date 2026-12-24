@@ -1,4 +1,4 @@
-// Reel Studio — app para Windows.
+// Montara — app para Windows.
 // Ventana propia (WebView2) que actualiza el programa desde GitHub, arranca el servidor local
 // de %USERPROFILE%\ReelStudio y muestra el editor. Al cerrar, apaga el servidor.
 
@@ -49,7 +49,7 @@ namespace ReelStudio
 
         public MainForm()
         {
-            Text = "Reel Studio";
+            Text = "Montara";
             ClientSize = new Size(1400, 860);
             MinimumSize = new Size(900, 600);
             StartPosition = FormStartPosition.CenterScreen;
@@ -57,7 +57,7 @@ namespace ReelStudio
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
 
             var menu = new MenuStrip();
-            var m = new ToolStripMenuItem("Reel Studio");
+            var m = new ToolStripMenuItem("Montara");
             m.DropDownItems.Add("Buscar actualizaciones…", null, (s, e) => CheckUpdates());
             m.DropDownItems.Add(new ToolStripSeparator());
             m.DropDownItems.Add("Abrir en el navegador", null, (s, e) => Open(EditorUrl));
@@ -91,7 +91,7 @@ namespace ReelStudio
             catch (Exception ex)
             {
                 var r = MessageBox.Show(
-                    "Reel Studio necesita «Microsoft Edge WebView2», que viene con Windows 11 y con Windows 10 actualizado.\n\n" +
+                    "Montara necesita «Microsoft Edge WebView2», que viene con Windows 11 y con Windows 10 actualizado.\n\n" +
                     "¿Abrir la página de descarga?\n\n(" + ex.Message + ")",
                     "Falta un componente", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
                 if (r == DialogResult.Yes) Open("https://go.microsoft.com/fwlink/p/?LinkId=2124703");
@@ -111,11 +111,11 @@ namespace ReelStudio
             {
                 if (!e.IsSuccess && core.Source.StartsWith("http://localhost") && !booting)
                 {
-                    Status("Reel Studio se detuvo", "Volviendo a abrir…");
+                    Status("Montara se detuvo", "Volviendo a abrir…");
                     Task.Run(() => Boot());
                 }
             };
-            Status("Abriendo Reel Studio", "Un momento…");
+            Status("Abriendo Montara", "Un momento…");
             await Task.Run(() => Boot());
         }
 
@@ -127,7 +127,7 @@ namespace ReelStudio
             {
                 if (!File.Exists(Py) || !File.Exists(Path.Combine(Root, "app", "server.py")))
                 {
-                    Status("Falta reinstalar", "No encuentro los archivos de Reel Studio en " + Root +
+                    Status("Falta reinstalar", "No encuentro los archivos de Montara en " + Root +
                            ". Vuelve a ejecutar el instalador.", false);
                     return;
                 }
@@ -136,7 +136,7 @@ namespace ReelStudio
 
                 if (!ServerUp())
                 {
-                    Status("Abriendo Reel Studio", "");   // las actualizaciones se avisan dentro del editor
+                    Status("Abriendo Montara", "");   // las actualizaciones se avisan dentro del editor
                     StartServer();
                 }
                 for (int i = 0; i < 120; i++)
@@ -144,7 +144,7 @@ namespace ReelStudio
                     if (ServerUp()) { Navigate(EditorUrl); return; }
                     Thread.Sleep(500);
                 }
-                Status("No pude abrir Reel Studio",
+                Status("No pude abrir Montara",
                        "El servidor no arrancó. Revisa " + Path.Combine(Root, "logs", "servidor.log"), false);
             }
             finally { booting = false; }
@@ -225,7 +225,7 @@ namespace ReelStudio
                     var lbl = new Label
                     {
                         Text = "Tu repositorio de GitHub es privado. Pega el token de solo lectura " +
-                               "(empieza con github_pat_) para que Reel Studio se actualice solo cada vez que hagas cambios.",
+                               "(empieza con github_pat_) para que Montara se actualice solo cada vez que hagas cambios.",
                         Location = new Point(16, 14), Size = new Size(448, 60)
                     };
                     var box = new TextBox { Location = new Point(16, 80), Width = 448, UseSystemPasswordChar = true };
@@ -255,10 +255,10 @@ namespace ReelStudio
                     Boot();
                 }
                 Invoke((Action)(() => MessageBox.Show(this,
-                    updated ? "Reel Studio se actualizó." :
+                    updated ? "Montara se actualizó." :
                     (outp.Contains("No se pudo") || outp.Contains("no configuradas")) ? "No se pudo buscar actualizaciones:\n\n" + outp.Trim()
                     : "Ya tienes la última versión.",
-                    "Reel Studio")));
+                    "Montara")));
             });
         }
 
@@ -270,7 +270,7 @@ namespace ReelStudio
             var jobs = Get("/api/jobs");
             if (jobs != null && (jobs.Contains("\"export\"") || jobs.Contains("\"transcribe\"")))
             {
-                var r = MessageBox.Show(this, "Reel Studio está exportando o transcribiendo. Si cierras ahora, se cancela.\n\n¿Cerrar igual?",
+                var r = MessageBox.Show(this, "Montara está exportando o transcribiendo. Si cierras ahora, se cancela.\n\n¿Cerrar igual?",
                                         "Hay un trabajo en curso", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
                 if (r == DialogResult.No) { e.Cancel = true; return; }
             }

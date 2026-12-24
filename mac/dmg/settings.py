@@ -1,7 +1,7 @@
 # Configuración de dmgbuild: ventana con fondo, flecha e instrucciones.
 app = defines["app"]  # noqa: F821
 background = defines["bg"]  # noqa: F821
-volume_name = "Reel Studio"
+volume_name = "Montara"
 format = "UDZO"
 files = [app]
 symlinks = {"Aplicaciones": "/Applications"}

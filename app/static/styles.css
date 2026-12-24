@@ -1,3 +1,4 @@
+@font-face { font-family: "Poppins SemiBold"; src: url(/fonts/Poppins-SemiBold.ttf); font-weight: 600; }
 @font-face { font-family: "Poppins Black"; src: url(/fonts/Poppins-Black.ttf); }
 @font-face { font-family: "Poppins ExtraBold"; src: url(/fonts/Poppins-ExtraBold.ttf); }
 @font-face { font-family: "Poppins"; src: url(/fonts/Poppins-Bold.ttf); font-weight: 700; }
@@ -164,6 +165,10 @@ a:hover .del { visibility: visible; }
 .screen video, .screen #cardImg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .screen video { visibility: hidden; }
 .screen video.on { visibility: visible; }
+.screen video.lutted { visibility: hidden; }
+.screen .lutcv { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; }
+.screen .lutcv.on { display: block; }
+#vBr + .lutcv { z-index: 2; }
 #vBr { z-index: 2; }
 #cardImg { z-index: 3; display: none; }
 #logoImg { position: absolute; z-index: 5; display: none; pointer-events: none; }
@@ -491,39 +496,23 @@ body.resizing { user-select: none; } body.resizing-h * { cursor: col-resize !imp
 body.resizing iframe { pointer-events: none; }
 
 /* ---------- pantalla de inicio (logo animado, toda la pantalla) ---------- */
-#splash { position: fixed; inset: 0; z-index: 200; background: var(--bg); display: grid; place-items: center; overflow: hidden; color: #F3F4F1;
-  transition: opacity .5s ease, visibility .6s; }
-:root[data-theme="light"] #splash, :root[data-theme="auto"].sys-light #splash { color: #1D1D1F; }
-#splash.out { opacity: 0; visibility: hidden; }
-.lk { --s: clamp(70px, 10vw, 150px); display: flex; align-items: center; gap: calc(var(--s) * .22);
-  transform: translateX(var(--shift, 0px)); animation: lkCenter .75s 1.05s cubic-bezier(.65, 0, .25, 1) forwards; }
-.lk-mark { width: calc(var(--s) * 1.2); height: auto; overflow: visible; flex: none; position: relative; z-index: 2; }
-.lb { transform-box: fill-box; transform-origin: 0 50%; transform: scaleX(0); animation: lbGrow .45s cubic-bezier(.7, 0, .2, 1) forwards; }
-.b1 { animation-delay: .15s; } .b2 { animation-delay: .3s; } .b3 { animation-delay: .42s; } .b4 { animation-delay: .56s; }
-.lpen { stroke-dasharray: 560; stroke-dashoffset: 560; animation: lpDraw .38s .7s cubic-bezier(.7, 0, .2, 1) forwards; }
-.lplay { transform-box: fill-box; transform-origin: 20% 50%; transform: scale(0); animation: lpPop .45s .88s cubic-bezier(.3, 1.7, .5, 1) forwards; }
-.lk-word { overflow: hidden; padding: .08em 0 .14em; margin-left: calc(var(--s) * -.08); }
-.lk-in { display: flex; font: 800 calc(var(--s) * .62)/1 "Poppins ExtraBold", "Poppins", var(--font); letter-spacing: -.035em; white-space: nowrap; }
-.lk-in span { display: inline-block; transform: translateX(calc(var(--x, 600px) * -1)); animation: lkSlide .7s cubic-bezier(.2, .8, .2, 1) forwards; }
-.lk-in .st { color: #3E6CF0; }
-.lk-in span:nth-child(1) { animation-delay: 1.120s; }
-.lk-in span:nth-child(2) { animation-delay: 1.165s; }
-.lk-in span:nth-child(3) { animation-delay: 1.210s; }
-.lk-in span:nth-child(4) { animation-delay: 1.255s; }
-.lk-in span:nth-child(5) { animation-delay: 1.300s; }
-.lk-in span:nth-child(6) { animation-delay: 1.345s; }
-.lk-in span:nth-child(7) { animation-delay: 1.390s; }
-.lk-in span:nth-child(8) { animation-delay: 1.435s; }
-.lk-in span:nth-child(9) { animation-delay: 1.480s; }
-.lk-in span:nth-child(10) { animation-delay: 1.525s; }
-.lk-in span:nth-child(11) { animation-delay: 1.570s; }
-
-@keyframes lbGrow { to { transform: scaleX(1); } }
-@keyframes lpDraw { to { stroke-dashoffset: 0; } }
-@keyframes lpPop { to { transform: scale(1); } }
+#splash { position: fixed; inset: 0; z-index: 200; background: #141414; display: grid; place-items: center; overflow: hidden; color: #F4F3EF; transition: opacity .45s ease, visibility .5s; }
+:root[data-theme="light"] #splash, :root[data-theme="auto"].sys-light #splash { background: #EFEEEA; color: #161615; }
+#splash.out { opacity: 0; visibility: hidden; } #splash.out .lk { transform: scale(1.035); transition: transform .5s ease-in; }
+.mk { overflow: visible; } .mk-l { fill: currentColor; stroke: currentColor; } .mk-r { fill: #F2CB3D; stroke: #F2CB3D; }
+.lk { --s: clamp(84px, 9.5vw, 148px); display: flex; align-items: center; gap: calc(var(--s) * .16); transform: translateX(var(--shift, 0px)); animation: lkCenter .72s 1.12s cubic-bezier(.7, 0, .15, 1) forwards; }
+.lk-mark { height: var(--s); width: auto; flex: none; clip-path: inset(-30% 112% -30% -12%); animation: mkIn .5s .1s cubic-bezier(.6, 0, .1, 1) forwards; }
+.lk-mark .mk-r { transform-origin: 780px 512px; transform: translateX(-14px) scale(1.457); fill: currentColor; stroke: currentColor; animation: mkOpen .5s .8s cubic-bezier(.2, .9, .2, 1) forwards, mkTint .22s .72s linear forwards; }
+.lk-cut { stroke: #F2CB3D; stroke-width: 13; stroke-linecap: round; fill: none; stroke-dasharray: 260 900; stroke-dashoffset: 262; opacity: 0; animation: mkCut .24s .58s cubic-bezier(.45, 0, .4, 1) forwards; }
+.lk-word { display: flex; overflow: hidden; padding: .1em 0 .2em; font: 600 calc(var(--s) * .66)/1 "Poppins SemiBold", "Poppins", var(--font); letter-spacing: -.035em; white-space: nowrap; }
+.lk-word span { display: inline-block; transform: translateY(125%); animation: lkUp .62s calc(1.26s + var(--i) * .038s) cubic-bezier(.16, 1, .3, 1) forwards; }
+@keyframes mkIn { to { clip-path: inset(-30% -12% -30% -12%); } }
+@keyframes mkCut { 0% { stroke-dashoffset: 262; opacity: 1; } 99% { opacity: 1; } 100% { stroke-dashoffset: -800; opacity: 0; } }
+@keyframes mkOpen { to { transform: scale(1); } }
+@keyframes mkTint { to { fill: #F2CB3D; stroke: #F2CB3D; } }
 @keyframes lkCenter { to { transform: translateX(0); } }
-@keyframes lkSlide { to { transform: translateX(0); } }
-@media (prefers-reduced-motion: reduce) { #splash * { animation: none !important; transform: none !important; stroke-dashoffset: 0 !important; } }
+@keyframes lkUp { to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { #splash * { animation-duration: .01s !important; animation-delay: 0s !important; } }
 
 /* ---------- barra superior sin encimarse ---------- */
 .toolbar { container-type: inline-size; min-width: 0; overflow: hidden; }
@@ -571,15 +560,6 @@ body.resizing iframe { pointer-events: none; }
 /* vidrio de la cápsula: entra y sale suave */
 .glider { transition: background .28s ease, box-shadow .28s ease, -webkit-backdrop-filter .28s ease, backdrop-filter .28s ease; }
 .tabs.has-glider > button, .seg.has-glider > button { transition: transform .18s ease-out, color .2s; }
-
-/* nombre en la pantalla de inicio */
-.splash-name { font: 800 34px/1 "Poppins ExtraBold", "Poppins", var(--font); letter-spacing: -.025em; gap: 0; perspective: 600px; }
-.splash-name span { transform: translateY(26px) rotateX(-75deg); transform-origin: 50% 100%; filter: blur(6px); }
-.splash-name span:nth-child(n+6) { background: linear-gradient(100deg, #6c8cff 0%, #a77bff 35%, #ffe14d 55%, #6c8cff 80%, #a77bff 100%);
-  background-size: 260% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
-  animation: letterIn .6s cubic-bezier(.2,.9,.2,1) forwards, nameShine 2.4s 1.5s ease-in-out forwards; }
-@keyframes letterIn { to { opacity: 1; transform: none; filter: blur(0); } }
-@keyframes nameShine { from { background-position: 100% 0; } to { background-position: 0 0; } }
 
 /* botón CC de subtítulos */
 .ccbtn { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--field); color: var(--muted); font: 700 12px/1 var(--font); cursor: pointer; transition: background .2s, color .2s, border-color .2s; }
@@ -674,9 +654,11 @@ body.at-home #app { visibility: visible; pointer-events: none; }
 body.closing-app #app, body.closing-app #home { animation: appOut .45s cubic-bezier(.5,0,.75,0) forwards; }
 @keyframes appOut { to { opacity: 0; transform: scale(.94); filter: blur(10px); } }
 #bye { color: var(--ink); position: fixed; inset: 0; z-index: 300; display: grid; place-items: center; background: var(--bg); opacity: 0; animation: byeBg .3s .2s ease forwards; pointer-events: none; }
-#bye svg { width: 150px; height: auto; overflow: visible; animation: byeLogo .55s .15s cubic-bezier(.3,1.4,.5,1) both; }
+#bye svg { height: 118px; width: auto; overflow: visible; animation: byeLogo .6s .1s ease both; }
+#bye .mk-r { transform-origin: 780px 512px; animation: byeClose .34s .22s cubic-bezier(.7, 0, .2, 1) forwards; }
+@keyframes byeClose { to { transform: translateX(-14px) scale(1.457); fill: currentColor; stroke: currentColor; } }
 @keyframes byeBg { to { opacity: 1; } }
-@keyframes byeLogo { 0% { opacity: 0; transform: scale(.6); } 55% { opacity: 1; transform: scale(1.05); } 100% { opacity: 0; transform: scale(.8); } }
+@keyframes byeLogo { 0% { opacity: 0; } 25%, 78% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { #app.enter, #app.reveal *, body.closing-app #app, #bye svg { animation: none !important; } }
 
 /* app de Mac: el programa llega hasta arriba; deja lugar a los botones de la ventana */

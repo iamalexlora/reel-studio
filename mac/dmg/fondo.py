@@ -28,10 +28,10 @@ def make(scale: int, out: Path):
         w = d.textlength(text, font=font)
         d.text(((W - w) / 2, y), text, font=font, fill=fill)
 
-    center("1 · Arrastra Reel Studio a Aplicaciones", s(16), title, "#1D1D1F")
+    center("1 · Arrastra Montara a Aplicaciones", s(16), title, "#1D1D1F")
     y = s(ICON_Y)
-    d.line([s(250), y, s(398), y], fill="#3E6CF0", width=s(5))
-    d.polygon([(s(410), y), (s(394), y - s(11)), (s(394), y + s(11))], fill="#3E6CF0")
+    d.line([s(250), y, s(398), y], fill="#161615", width=s(5))
+    d.polygon([(s(410), y), (s(394), y - s(11)), (s(394), y + s(11))], fill="#161615")
 
     # recuadro amarillo muy visible
     box = [s(24), s(222), W - s(24), H - s(18)]
@@ -43,7 +43,7 @@ def make(scale: int, out: Path):
     d.text((tx + s(9.2), ty + s(2.5)), "!", font=stepb, fill="#FFE14D")
     d.text((tx + s(32), box[1] + s(9)), "2 · LEE ESTO ANTES DE ABRIRLO POR PRIMERA VEZ", font=head, fill="#111111")
     steps = [
-        ("Abre Reel Studio desde la carpeta Aplicaciones.", False),
+        ("Abre Montara desde la carpeta Aplicaciones.", False),
         ("Saldrá un aviso de que no se pudo abrir: toca «Listo».", True),
         ("NO toques «Mover a la papelera».", True),
         ("Ve a Ajustes del Sistema › Privacidad y seguridad.", False),
@@ -53,7 +53,7 @@ def make(scale: int, out: Path):
     yy = box[1] + s(56)
     for i, (t, warn) in enumerate(steps):
         cx, cy, r = s(58), yy + s(10), s(11)
-        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill="#FF453A" if warn else "#3E6CF0")
+        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill="#FF453A" if warn else "#5C5B56")
         n = str(i + 1)
         d.text((cx - d.textlength(n, font=stepb) / 2, cy - s(9)), n, font=stepb, fill="#FFFFFF")
         d.text((s(80), yy), t, font=stepb if warn else step, fill="#FFE14D" if warn else "#F5F5F7")

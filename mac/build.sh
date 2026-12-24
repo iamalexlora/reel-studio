@@ -20,6 +20,11 @@ lipo -create -output "$APP/Contents/MacOS/ReelStudio" build/ReelStudio-arm64 bui
 echo "▸ Armando la app"
 sed -e "s/__VERSION__/$VERSION/" -e "s/__BUILD__/${SHA:0:7}/" mac/Info.plist > "$APP/Contents/Info.plist"
 cp assets/ReelStudio.icns "$APP/Contents/Resources/ReelStudio.icns"
+# El archivo sigue llamándose "Reel Studio.app" para que la versión instalada pueda actualizarse sola; en pantalla se ve "Montara"
+for l in es en; do
+  mkdir -p "$APP/Contents/Resources/$l.lproj"
+  printf 'CFBundleName = "Montara";\nCFBundleDisplayName = "Montara";\n' > "$APP/Contents/Resources/$l.lproj/InfoPlist.strings"
+done
 git archive HEAD | tar -x -C "$APP/Contents/Resources/reel-studio"
 echo "$SHA" > "$APP/Contents/Resources/reel-studio/VERSION"
 mkdir -p "$APP/Contents/Resources/reel-studio/config"
@@ -34,9 +39,9 @@ echo "▸ Creando el DMG"
 tiffutil -cathidpicheck mac/dmg/fondo.png mac/dmg/fondo@2x.png -out build/fondo.tiff
 python3 -m venv build/dmgenv
 build/dmgenv/bin/pip install -q dmgbuild
-if ! build/dmgenv/bin/dmgbuild -s mac/dmg/settings.py -D app="$APP" -D bg=build/fondo.tiff "Reel Studio" dist/ReelStudio.dmg; then
+if ! build/dmgenv/bin/dmgbuild -s mac/dmg/settings.py -D app="$APP" -D bg=build/fondo.tiff "Montara" dist/Montara.dmg; then
   echo "dmgbuild falló; armo un DMG simple"
   mkdir -p build/dmg && cp -R "$APP" build/dmg/ && ln -s /Applications build/dmg/Aplicaciones
-  hdiutil create -volname "Reel Studio" -srcfolder build/dmg -ov -format UDZO dist/ReelStudio.dmg
+  hdiutil create -volname "Montara" -srcfolder build/dmg -ov -format UDZO dist/Montara.dmg
 fi
 ls -la dist

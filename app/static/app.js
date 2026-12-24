@@ -1,4 +1,4 @@
-/* Reel Studio v2 — interfaz */
+/* Montara v2 — interfaz */
 "use strict";
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -41,6 +41,7 @@ function upload(url, file, onProg) {
   });
 }
 
+const MARK = '<svg viewBox="300 216 520 592" class="mk"><g transform="translate(-6 2)" stroke-width="30" stroke-linejoin="round"><polygon class="mk-l" points="350,262 556,382 496,672 350,758"/><polygon class="mk-r" points="630,425 780,512 588,624"/></g></svg>';
 /* ---------------------------------------------------------------- tema */
 const mq = window.matchMedia("(prefers-color-scheme: light)");
 function applyTheme(t) {
@@ -52,6 +53,21 @@ function applyTheme(t) {
 }
 mq.addEventListener("change", () => applyTheme(document.documentElement.dataset.theme));
 $("#themeSeg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) applyTheme(b.dataset.v); });
+function applyGlass(on) {
+  document.documentElement.classList.toggle("glass-on", on); $$("#glassSeg button").forEach((b) => b.classList.toggle("on", (b.dataset.v === "1") === on));
+  try { localStorage.setItem("rs-glass", on ? "1" : "0"); } catch (_) {}
+  if (typeof S !== "undefined") setAmbient();
+}
+/* con vidrio, el fondo toma los colores del video que estás editando */
+function setAmbient() {
+  if (!document.documentElement.classList.contains("glass-on")) return;
+  const c = S.P && $("#home").hidden ? S.P.clips.find((x) => x.hasVideo !== false) : null, h = $("#homeGrid .hthumb[style*='url']");
+  const u = c ? `url("/media/${S.P.id}/file/${c.id}_thumb.jpg?${S.thumbV || ""}")` : h ? h.style.backgroundImage : "";
+  const b = $(".backdrop"); if (b.dataset.u !== u) { b.dataset.u = u; b.style.setProperty("--amb", u || "none"); }
+}
+$("#glassSeg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) applyGlass(b.dataset.v === "1"); });
+setInterval(() => { try { setAmbient(); } catch (_) {} }, 1500);
+setTimeout(() => { let g = "0"; try { g = localStorage.getItem("rs-glass") || "0"; } catch (_) {} applyGlass(g === "1"); }, 0);
 (() => { let t = "dark"; try { t = localStorage.getItem("rs-theme") || "dark"; } catch (_) {} applyTheme(t); })();
 
 /* ---------------------------------------------------------------- plan (igual que engine.plan) */
@@ -215,7 +231,7 @@ function renderProjects() {
   if (!S.projects.length) { nav.innerHTML = `<p class="fine" style="padding:0 8px">Aún no hay proyectos.</p>`; return; }
   nav.innerHTML = S.projects.map((p) => `
     <a href="#${p.id}" class="${S.P && S.P.id === p.id ? "on" : ""}">
-      <span class="pthumb" style="${p.thumb ? `background-image:url(/media/${p.id}/file/${p.thumb}_thumb.jpg)` : ""}"></span>
+      <span class="pthumb" style="${p.thumb ? `background-image:url(/media/${p.id}/file/${p.thumb}_thumb.jpg?${S.thumbV || ""})` : ""}"></span>
       <span><span class="pn">${esc(p.name)}</span><span class="pm">${p.status === "transcribiendo" ? "procesando…" : `${p.clips} clips · ${fmt(p.outDuration)}`}</span></span>
       <button class="del" data-del="${p.id}" title="Borrar proyecto" aria-label="Borrar ${esc(p.name)}">✕</button>
     </a>`).join("");
@@ -255,6 +271,17 @@ function askName(title, hint, okLabel = "Crear", value = "") {
   return new Promise((res) => { d.onclose = () => res(d.returnValue === "ok" ? $("#nameInput").value.trim() || null : null); });
 }
 $("#nameInput").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("#nameDlg").close("ok"); } });
+const KINDS = {
+  redes: ["Redes sociales", "Vertical 9:16 · ritmo rápido", "vertical", "dinamico", 9 / 16],
+  boda: ["Boda", "Horizontal 16:9 · disolvencias suaves", "horizontal", "calido", 16 / 9],
+  cine: ["Cinematográfico", "2.39:1 · pausado, fundidos a negro", "cine", "cinematico", 2.39],
+  youtube: ["YouTube", "Horizontal 16:9 · limpio y directo", "horizontal", "natural", 16 / 9],
+};
+async function newKind(k) {
+  const id = await newProject(k === "boda" ? "Boda" : ""); if (!id || !S.P) return;
+  S.P.settings.format = KINDS[k][2]; S.P.settings.formatSet = true; S.make.style = KINDS[k][3];
+  changed(); sizeScreen(); renderGuide(); await flushSave();
+}
 async function newProject(defaultName = "") {
   const name = await askName("Nuevo proyecto", "Cada proyecto guarda sus videos, ediciones y exportaciones solo en esta computadora.", "Crear", defaultName);
   if (!name) return null;
@@ -277,7 +304,7 @@ function renderHome() {
   const ago = (t) => { const d = (Date.now() / 1000 - t) / 86400; return d < 1 ? "hoy" : d < 2 ? "ayer" : d < 30 ? `hace ${Math.floor(d)} días` : new Date(t * 1000).toLocaleDateString("es"); };
   g.innerHTML = `<button class="hcard new" data-new="1"><span class="plus"></span><b>Nuevo proyecto</b><span class="fine">Sube tus videos y te guío paso a paso</span></button>` +
     L.map((p) => `<a class="hcard" href="#${p.id}" data-open="${p.id}">
-      <span class="hthumb" style="${p.thumb ? `background-image:url(/media/${p.id}/file/${p.thumb}_thumb.jpg)` : ""}">${p.thumb ? "" : '<span class="fine">Sin videos aún</span>'}</span>
+      <span class="hthumb" style="${p.thumb ? `background-image:url(/media/${p.id}/file/${p.thumb}_thumb.jpg?${S.thumbV || ""})` : ""}">${p.thumb ? "" : '<span class="fine">Sin videos aún</span>'}</span>
       ${S.makeJobs[p.id] ? `<span class="hbusy"><span class="spin"></span> Haciendo el video · ${Math.round((S.makeJobs[p.id].progress || 0) * 100)}%</span>` : ""}
       <span class="hinfo"><b>${esc(p.name)}</b><span class="fine">${p.clips} clip${p.clips === 1 ? "" : "s"} · ${fmt(p.outDuration)} · ${ago(p.updated)}</span></span>
       <button class="hdel" data-hdel="${p.id}" title="Borrar proyecto" aria-label="Borrar ${esc(p.name)}">✕</button></a>`).join("");
@@ -300,7 +327,7 @@ function playEnter(cls) {
   clearTimeout(playEnter.t); playEnter.t = setTimeout(() => app.classList.remove(cls), 1100);
 }
 window.rsClose = function () {
-  const bye = document.createElement("div"); bye.id = "bye"; bye.innerHTML = `<svg viewBox="196 280 600 490"><rect x="236" y="300" width="214" height="76" rx="38" fill="#FFE14D"/><rect x="478" y="300" width="310" height="76" rx="38" fill="currentColor"/><rect x="236" y="474" width="420" height="76" rx="38" fill="currentColor" fill-opacity=".28"/><path d="M196 532 L 724 488" stroke="#3E6CF0" stroke-width="54" stroke-linecap="round"/><rect x="236" y="648" width="330" height="76" rx="38" fill="currentColor"/><path d="M640 628 L 640 744 Q 640 760 654 752 L 752 698 Q 766 686 752 674 L 654 620 Q 640 612 640 628 Z" fill="currentColor"/></svg>`;
+  const bye = document.createElement("div"); bye.id = "bye"; bye.innerHTML = MARK;
   document.body.appendChild(bye); document.body.classList.add("closing-app");
 };
 $("#homeGrid").addEventListener("click", async (e) => {
@@ -316,6 +343,8 @@ $("#homeGrid").addEventListener("click", async (e) => {
   if (a) { e.preventDefault(); history.replaceState(null, "", "#" + a.dataset.open); openProject(a.dataset.open); }
 });
 $("#homeNew").addEventListener("click", () => newProject());
+$("#homeKinds").innerHTML = Object.entries(KINDS).map(([k, v]) => { const h = v[4] < 1 ? 34 : Math.min(34, 52 / v[4]); return `<button type="button" data-kind="${k}"><i style="width:${Math.round(h * v[4])}px;height:${Math.round(h)}px"></i><span><b>${v[0]}</b><small>${v[1]}</small></span></button>`; }).join("");
+$("#homeKinds").addEventListener("click", (e) => { const b = e.target.closest("[data-kind]"); if (b) newKind(b.dataset.kind).catch((x) => toast(x.message)); });
 $("#goHome").addEventListener("click", showHome);
 $("#goHome").addEventListener("keydown", (e) => { if (e.key === "Enter") showHome(); });
 
@@ -381,7 +410,7 @@ $("#tabs").addEventListener("click", (e) => { const b = e.target.closest("button
 function snapshot() {
   const P = S.P;
   return JSON.stringify({ w: P.words.map((w) => [w.cut, w.by, w.reason, w.text]), tl: P.timeline, br: P.broll, se: P.settings, st: P.style, an: P.anims || [],
-    cl: P.clips.map((c) => ({ id: c.id, adjust: c.adjust, gain: c.gain, fit: c.fit, cropX: c.cropX, cropY: c.cropY, speech: c.speech, muted: !!c.muted })) });
+    cl: P.clips.map((c) => ({ id: c.id, adjust: c.adjust, log: c.log || "", gain: c.gain, fit: c.fit, cropX: c.cropX, cropY: c.cropY, speech: c.speech, muted: !!c.muted })) });
 }
 S.future = [];
 function histButtons() { $("#undoBtn").disabled = !S.history.length; $("#redoBtn").disabled = !S.future.length; }
@@ -434,7 +463,7 @@ async function save() {
   try {
     const r = await api("PUT", "/api/projects/" + P.id, { rev: P.rev, words: P.words, settings: P.settings, style: P.style, name: P.name,
       timeline: P.timeline, broll: P.broll, requests: P.requests, reference: P.reference, anims: P.anims || [], guide: P.guide,
-      clips: P.clips.map((c) => ({ id: c.id, name: c.name, adjust: c.adjust || {}, gain: c.gain || 0, fit: c.fit, cropX: c.cropX, cropY: c.cropY, speech: c.speech, muted: !!c.muted })) });
+      clips: P.clips.map((c) => ({ id: c.id, name: c.name, adjust: c.adjust || {}, log: c.log || "", gain: c.gain || 0, fit: c.fit, cropX: c.cropX, cropY: c.cropY, speech: c.speech, muted: !!c.muted })) });
     if (r.__conflict) { S.saving = false; await openProject(P.id); toast("El proyecto cambió mientras editabas (Claude o una transcripción); cargué la versión nueva.", 4200); return; }
     P.rev = r.rev; $("#saveState").textContent = "Guardado";
   } catch (e) { $("#saveState").textContent = "Sin guardar"; toast("No pude guardar: " + e.message); S.dirty = true; }
@@ -535,6 +564,112 @@ function locate(t) {
   const local = clamp(t - itm.start, 0, itm.dur); let k = 0;
   if (itm.kind === "clip") { for (k = itm.segs.length - 1; k > 0; k--) if (local >= itm.cum[k]) break; }
   return { j, itm, k, clipT: itm.kind === "clip" ? itm.segs[k][0] + (local - itm.cum[k]) : 0 };
+}
+/* ---------- LUTs en vivo: cada video se dibuja en un lienzo con el LUT aplicado por la tarjeta gráfica ---------- */
+const LUT = { list: [], data: {}, views: new Map() };
+async function loadLuts() { try { LUT.list = await api("GET", "/api/luts"); } catch (_) {} }
+const lutName = (id) => (LUT.list.find((x) => x.id === id) || {}).name || "LUT que ya no está";
+function lutsFor(clipId) {
+  if (S.useRender || !S.P) return [];
+  const g = S.P.settings.grade || {}, c = clipOf(clipId) || {}, out = [];
+  if (c.log) out.push([(c.color || {}).range === "pc" && (LUT.list.find((x) => x.id === c.log) || {}).kind === "camara" ? c.log + "-full" : c.log, 1]);
+  if (g.lut && (g.lutMix ?? 1) > 0.004) out.push([g.lut, +(g.lutMix ?? 1)]);
+  return out;
+}
+function lutData(id) {
+  if (LUT.data[id] === undefined) {
+    LUT.data[id] = null;
+    fetch("/api/luts/" + encodeURIComponent(id)).then((r) => (r.ok ? r.text() : Promise.reject())).then((t) => {
+      const n = +(/LUT_3D_SIZE\s+(\d+)/.exec(t) || [])[1], v = new Float32Array(n * n * n * 4); let i = 0;
+      for (const ln of t.split("\n")) { if (!/^[-.\d]/.test(ln)) continue; const w = ln.split(" "); v[i] = +w[0]; v[i + 1] = +w[1]; v[i + 2] = +w[2]; v[i + 3] = 1; i += 4; }
+      LUT.data[id] = { n, v };
+    }).catch(() => { LUT.data[id] = false; });
+  }
+  return LUT.data[id];
+}
+function lutView(v) {
+  let w = LUT.views.get(v); if (w) return w;
+  const cv = document.createElement("canvas"); cv.className = "lutcv"; v.after(cv);
+  const gl = cv.getContext("webgl2", { alpha: false, antialias: false });
+  w = { cv, gl, tex: {}, key: "" }; LUT.views.set(v, w);
+  if (!gl) return w;
+  const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; };
+  const pr = gl.createProgram();
+  gl.attachShader(pr, sh(gl.VERTEX_SHADER, `#version 300 es
+    out vec2 uv; void main(){ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2); uv=vec2(p.x,1.-p.y); gl_Position=vec4(p*2.-1.,0,1); }`));
+  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `#version 300 es
+    precision highp float; precision highp sampler3D; in vec2 uv; out vec4 o;
+    uniform sampler2D f; uniform sampler3D a,b; uniform vec2 m,n;
+    vec3 ap(sampler3D t,vec3 c,float s,float k){ return mix(c,texture(t,(c*(s-1.)+.5)/s).rgb,k); }
+    void main(){ vec3 c=texture(f,uv).rgb; if(m.x>0.) c=ap(a,c,n.x,m.x); if(m.y>0.) c=ap(b,c,n.y,m.y); o=vec4(c,1); }`));
+  gl.linkProgram(pr); gl.useProgram(pr); w.pr = pr;
+  ["f", "a", "b"].forEach((k, i) => gl.uniform1i(gl.getUniformLocation(pr, k), i));
+  w.um = gl.getUniformLocation(pr, "m"); w.un = gl.getUniformLocation(pr, "n");
+  const mk = (T) => { const t = gl.createTexture(); gl.bindTexture(T, t); [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach((q) => gl.texParameteri(T, q, gl.LINEAR));
+    [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R].forEach((q) => gl.texParameteri(T, q, gl.CLAMP_TO_EDGE)); return t; };
+  w.mk3 = (d) => { const t = mk(gl.TEXTURE_3D); gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA16F, d.n, d.n, d.n, 0, gl.RGBA, gl.FLOAT, d.v); return t; };
+  w.frame = mk(gl.TEXTURE_2D); w.empty = w.mk3({ n: 1, v: new Float32Array(4) });
+  cv.addEventListener("webglcontextlost", (e) => { e.preventDefault(); cv.remove(); v.classList.remove("lutted"); LUT.views.delete(v); });
+  return w;
+}
+function drawLuts() {
+  [vA, vB, vBr].forEach((v) => {
+    const on = v.classList.contains("on"), ls = on && v.dataset.clip ? lutsFor(v.dataset.clip) : [];
+    if (!ls.length) { if (v.classList.contains("lutted")) { v.classList.remove("lutted"); const w = LUT.views.get(v); if (w) { w.cv.classList.remove("on"); w.key = ""; } } return; }
+    const w = lutView(v), ds = ls.map(([id]) => lutData(id));
+    if (!w.gl || ds.some((d) => d === null) || v.readyState < 2 || !v.videoWidth) return;
+    const css = v.style.cssText; if (w.css !== css) w.cv.style.cssText = w.css = css;
+    const key = [v.dataset.clip, v.currentTime.toFixed(3), v.videoWidth, JSON.stringify(ls)].join("|");
+    if (key !== w.key || S.playing) {
+      const gl = w.gl, k = Math.min(1, 1600 / Math.max(v.videoWidth, v.videoHeight)), W = Math.round(v.videoWidth * k), H = Math.round(v.videoHeight * k);
+      if (w.cv.width !== W || w.cv.height !== H) { w.cv.width = W; w.cv.height = H; }
+      gl.viewport(0, 0, W, H); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, w.frame);
+      try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, v); } catch (_) { return; }
+      const m = [0, 0], n = [2, 2];
+      [0, 1].forEach((i) => { const d = ds[i], id = ls[i] && ls[i][0]; gl.activeTexture(gl.TEXTURE1 + i);
+        if (d) { m[i] = ls[i][1]; n[i] = d.n; if (!w.tex[id]) w.tex[id] = w.mk3(d); gl.bindTexture(gl.TEXTURE_3D, w.tex[id]); } else gl.bindTexture(gl.TEXTURE_3D, w.empty); });
+      gl.uniform2f(w.um, m[0], m[1]); gl.uniform2f(w.un, n[0], n[1]); gl.drawArrays(gl.TRIANGLES, 0, 3); w.key = key;
+    }
+    v.classList.add("lutted"); w.cv.classList.add("on");
+  });
+}
+(function lutLoop() { try { if (S.P && S.plan) drawLuts(); } catch (_) {} requestAnimationFrame(lutLoop); })();
+loadLuts();
+/* miniaturas de la biblioteca: el cuadro del clip con cada LUT ya puesto */
+function paintLutThumbs(src) {
+  const cvs = $$("#t-color [data-lutcv]"); if (!src || !cvs.length) return;
+  const im = new Image(); im.onload = () => {
+    const t = document.createElement("canvas"); t.width = 108; t.height = 72; const x = t.getContext("2d", { willReadFrequently: true });
+    const k = Math.max(108 / im.width, 72 / im.height); x.drawImage(im, (108 - im.width * k) / 2, (72 - im.height * k) / 2, im.width * k, im.height * k);
+    const base = x.getImageData(0, 0, 108, 72);
+    const one = (cv, tries) => { const d = lutData(cv.dataset.lutcv); if (d === null && tries && cv.isConnected) return setTimeout(() => one(cv, tries - 1), 120); if (!d) return;
+      const o = new ImageData(108, 72), a = base.data, n = d.n, s = (n - 1) / 255;
+      for (let i = 0; i < a.length; i += 4) for (let c = 0; c < 3; c++) {
+        const r = a[i] * s, g = a[i + 1] * s, b = a[i + 2] * s, r0 = Math.min(r | 0, n - 2), g0 = Math.min(g | 0, n - 2), b0 = Math.min(b | 0, n - 2), fr = r - r0, fg = g - g0, fb = b - b0;
+        const at = (i1, j1, k1) => d.v[4 * (r0 + i1 + n * (g0 + j1 + n * (b0 + k1))) + c], L = (p, q, f) => p + (q - p) * f;
+        o.data[i + c] = 255 * L(L(L(at(0, 0, 0), at(1, 0, 0), fr), L(at(0, 1, 0), at(1, 1, 0), fr), fg), L(L(at(0, 0, 1), at(1, 0, 1), fr), L(at(0, 1, 1), at(1, 1, 1), fr), fg), fb);
+        o.data[i + 3] = 255;
+      }
+      cv.getContext("2d").putImageData(o, 0, 0); };
+    cvs.forEach((cv) => one(cv, 60));
+  }; im.src = src;
+}
+async function addLut(file) {
+  const r = await fetch("/api/luts?filename=" + encodeURIComponent(file.name), { method: "POST", body: file }), j = await r.json();
+  if (!r.ok) throw new Error(j.error || "No pude leer ese LUT");
+  await loadLuts(); return j;
+}
+function camOptions(cur, mixed) {
+  const o = (id, n) => `<option value="${id}" ${cur === id && !mixed ? "selected" : ""}>${esc(n)}</option>`;
+  const cam = LUT.list.filter((x) => x.kind === "camara"), own = LUT.list.filter((x) => x.kind === "propio");
+  return (mixed ? '<option value="-" selected disabled>Distinta en cada clip</option>' : "") + o("", "Color normal (Rec.709)") + cam.map((x) => o(x.id, x.name)).join("") +
+    (own.length ? `<optgroup label="Tus LUTs">${own.map((x) => o(x.id, x.name)).join("")}</optgroup>` : "");
+}
+async function setClipLog(ids, v) {
+  pushHistory(); ids.forEach((id) => { const c = clipOf(id); if (c) c.log = v; }); changed(); seek(S.outT);
+  const pid = S.P.id; await flushSave();
+  await api("POST", `/api/projects/${pid}/thumbs`, { clips: ids });
+  S.thumbV = Date.now(); if (S.P && S.P.id === pid) { renderTimeline(); if (S.tab === "t-color") renderColor(); if (S.tab === "t-clip") renderClips(); }
 }
 function videoFilter(clipId) {
   const P = S.P, g = P.settings.grade || {}, c = clipOf(clipId) || {}, a = c.adjust || {};
@@ -891,7 +1026,7 @@ function renderTimeline() {
     if (itm.kind === "card") mh += `<div class="blk card" data-card="${itm.card}" style="left:${left}px;width:${w}px"><span>${itm.card === "intro" ? "Intro" : "Cierre"}</span></div>`;
     else {
       const c = clipOf(itm.clip);
-      mh += `<div class="blk ${S.selClip === itm.clip && !S.selBroll ? "sel" : ""}" data-item="${itm.clip}" data-ti="${S.plan.items.filter((x) => x.kind === "clip").indexOf(itm)}" style="left:${left}px;width:${w}px;background-image:url(/media/${P.id}/file/${itm.clip}_strip.jpg)">
+      mh += `<div class="blk ${S.selClip === itm.clip && !S.selBroll ? "sel" : ""}" data-item="${itm.clip}" data-ti="${S.plan.items.filter((x) => x.kind === "clip").indexOf(itm)}" style="left:${left}px;width:${w}px;background-image:url(/media/${P.id}/file/${itm.clip}_strip.jpg?${S.thumbV || ""})">
         ${itm.speech ? '<b class="voice">VOZ</b>' : ""}<span>${esc(c ? c.name : itm.clip)}</span></div>`;
     }
     if (j > 0) mh += `<div class="tchip ${S.selJunction === j ? "on" : ""}" data-junction="${j}" style="left:${(itm.start + itm.tdur / 2) * pps}px" title="${TRANS_LABEL[itm.ttype] || "Corte"}"></div>`;
@@ -902,7 +1037,7 @@ function renderTimeline() {
   $("#laneMain").innerHTML = mh;
   $("#laneBroll").innerHTML = (P.broll || []).map((b) => {
     const c = clipOf(b.clip); if (!c) return "";
-    return `<div class="blk broll ${S.selBroll === b.id ? "sel" : ""}" data-broll="${b.id}" style="left:${(S.plan.mainStart + +b.at) * pps}px;width:${Math.max(6, b.dur * pps - 2)}px;background-image:url(/media/${P.id}/file/${b.clip}_strip.jpg)"><span>${esc(c.name)}</span></div>`;
+    return `<div class="blk broll ${S.selBroll === b.id ? "sel" : ""}" data-broll="${b.id}" style="left:${(S.plan.mainStart + +b.at) * pps}px;width:${Math.max(6, b.dur * pps - 2)}px;background-image:url(/media/${P.id}/file/${b.clip}_strip.jpg?${S.thumbV || ""})"><span>${esc(c.name)}</span></div>`;
   }).join("");
   $("#laneAnim").innerHTML = (P.anims || []).map((a) => `<div class="blk animb k-${a.kind} ${S.selAnim === a.id ? "sel" : ""} ${a.on === false ? "off" : ""}" data-anim="${a.id}" style="left:${(+a.start) * pps}px;width:${Math.max(6, (+a.dur) * pps - 2)}px"><span>${esc(a.text || ANIM_LABEL[a.kind] || "")}</span></div>`).join("")
     || `<span class="fine" style="position:absolute;left:10px;top:3px">Sin animaciones · agrégalos desde la sección Títulos</span>`;
@@ -1012,7 +1147,7 @@ function renderTexto() {
     <button class="btn small" id="autoBtn">Limpiar de nuevo</button></div><div class="text" id="text" tabindex="0">`];
   for (const c of speechClips) {
     const inTl = P.timeline.some((t) => t.clip === c.id);
-    html.push(`<div class="clip-h"><img src="/media/${P.id}/file/${c.id}_thumb.jpg" alt="">${esc(c.name)}${inTl ? "" : " · fuera de la secuencia"}</div>`);
+    html.push(`<div class="clip-h"><img src="/media/${P.id}/file/${c.id}_thumb.jpg?${S.thumbV || ""}" alt="">${esc(c.name)}${inTl ? "" : " · fuera de la secuencia"}</div>`);
     const idx = []; W.forEach((w, i) => w.clip === c.id && idx.push(i));
     let cur = [];
     const flush = () => {
@@ -1166,7 +1301,7 @@ function renderClips() {
   const list = orderedClips().map((c) => {
     const role = roleOf(c.id), st = !["listo", "sin voz", "sin transcribir"].includes(c.status) ? "procesando…" : `${fmt(c.duration)} · ${c.width}×${c.height} · ${Math.round(c.fps)} fps${c.hdr ? " · HDR" : ""}`;
     return `<div class="clipcard ${S.selClip === c.id ? "on" : ""}" data-clip="${c.id}">
-      <img src="/media/${P.id}/file/${c.id}_thumb.jpg" alt="" onerror="this.style.visibility='hidden'">
+      <img src="/media/${P.id}/file/${c.id}_thumb.jpg?${S.thumbV || ""}" alt="" onerror="this.style.visibility='hidden'">
       <div><b>${esc(c.name)}</b><small><span class="tag ${c.speech ? "voz" : ""}">${c.speech ? "Voz" : "Imagen"}</span><span class="tag">${{ principal: "Principal", apoyo: "Apoyo", fuera: "Sin usar" }[role]}</span>${c.muted ? '<span class="tag">Sin audio</span>' : ""}${st}</small></div></div>`;
   }).join("");
   let det = "";
@@ -1191,7 +1326,7 @@ function renderClips() {
         slider("brIn", "Empieza desde el segundo", b.srcIn, 0, Math.max(0, c.duration - 0.5), 0.1, num(b.srcIn, 1) + " s");
     } else if (role === "apoyo") det += `<p class="fine">Elige la toma en la fila «Apoyo» de la línea de tiempo para moverla o cambiar su duración.</p>`;
     if (role === "apoyo") det += `<button class="btn small" id="brAdd">Usarlo otra vez como apoyo en este punto</button>`;
-    det += `<h3 style="margin-top:16px">Ajuste de este clip</h3>` +
+    det += `<h3 style="margin-top:16px">Ajuste de este clip</h3><div class="field"><label for="cLog">Cómo se grabó</label><select id="cLog">${camOptions(c.log || "")}</select></div>` +
       slider("cEx", "Exposición", adj.exposure || 0, -1, 1, 0.02, num(adj.exposure || 0)) +
       slider("cTe", "Temperatura", adj.temperature || 0, -1, 1, 0.02, num(adj.temperature || 0)) +
       slider("cSa", "Saturación", adj.saturation || 0, -1, 1, 0.02, num(adj.saturation || 0)) +
@@ -1226,6 +1361,7 @@ function renderClips() {
   const adj = () => (c.adjust = c.adjust || {});
   bindRange("cEx", (v) => (adj().exposure = v), (v) => num(v)); bindRange("cTe", (v) => (adj().temperature = v), (v) => num(v)); bindRange("cSa", (v) => (adj().saturation = v), (v) => num(v));
   bindRange("cGain", (v) => (c.gain = v), (v) => v + " dB"); bindRange("cCx", (v) => { c.cropX = v; seek(S.outT); }, (v) => Math.round(v * 100) + " %");
+  $("#cLog").onchange = (e) => setClipLog([c.id], e.target.value).catch((x) => toast(x.message));
   $("#cFit").onclick = (e) => { const bt = e.target.closest("button"); if (!bt) return; pushHistory(); c.fit = bt.dataset.v || undefined; changed(); seek(S.outT); };
   $("#clipDel").onclick = async () => {
     if (!confirm(`¿Eliminar «${c.name}» del proyecto? Se borra la copia guardada en el proyecto.`)) return;
@@ -1237,10 +1373,19 @@ function renderClips() {
 function renderColor() {
   const P = S.P, g = P.settings.grade, box = $("#t-color");
   const thumbClip = (S.selClip && clipOf(S.selClip)) || P.clips.find((c) => c.hasVideo !== false);
-  const thumb = thumbClip ? `/media/${P.id}/file/${thumbClip.id}_thumb.jpg` : "";
+  const thumb = thumbClip ? `/media/${P.id}/file/${thumbClip.id}_thumb.jpg?${S.thumbV || ""}` : "";
   const looks = Object.entries(S.meta.looks).map(([k, v]) => `<button class="look ${g.look === k ? "on" : ""}" data-look="${k}"><div style="background-image:url(${thumb});filter:${v.css}"></div><span>${v.label}</span></button>`).join("");
   const sl = (k, label) => slider("g_" + k, label, g[k] || 0, k === "vignette" ? 0 : -1, 1, 0.02, num(g[k] || 0));
-  box.innerHTML = `<div class="sec"><h3>Look</h3><div class="looks">${looks}</div></div>
+  const vids = P.clips.filter((c) => c.hasVideo !== false), logs = [...new Set(vids.map((c) => c.log || ""))], styles = LUT.list.filter((x) => x.kind !== "camara");
+  const flat = vids.filter((c) => !c.log && !c.hdr && c.stats && c.stats.contrast < 105 && c.stats.sat < 13 && c.stats.y > 75 && c.stats.y < 150);
+  const lutSec = `<div class="sec"><h3>Cámara</h3><div class="field"><label for="camSel">${vids.length > 1 ? "Todos los clips" : "Cómo se grabó"}</label><select id="camSel">${camOptions(logs[0] || "", logs.length > 1)}</select></div>
+      ${flat.length ? `<div class="note">${flat.length === 1 ? `«${esc(flat[0].name)}» parece grabado` : `${flat.length} clips parecen grabados`} en log, pero la cámara no lo dejó anotado. Elige cuál fue.</div>` : ""}
+      ${vids.length > 1 ? `<div class="camlist">${vids.map((c) => `<label><span>${esc(c.name)}</span><select data-cam="${c.id}">${camOptions(c.log || "")}</select></label>`).join("")}</div>` : ""}
+      <p class="fine">Convierte el material en log a color normal. Cada video se revisa por separado al importarlo: si la cámara lo dejó anotado (Sony y algunas Panasonic), se elige solo.</p></div>
+    <div class="sec"><h3>LUT de estilo <label class="btn small"><input type="file" id="lutIn" accept=".cube" multiple hidden>Agregar .cube</label></h3>
+      <div class="looks lutlist"><button type="button" class="look ${!g.lut ? "on" : ""}" data-lut=""><div style="background-image:url(${thumb})"></div><span>Ninguno</span></button>${styles.map((x) => `<button type="button" class="look ${g.lut === x.id ? "on" : ""}" data-lut="${x.id}" title="${esc(x.name)}"><canvas width="108" height="72" data-lutcv="${x.id}"></canvas><span>${esc(x.name)}</span>${x.kind === "propio" ? `<i data-lutdel="${x.id}" title="Quitar de tu biblioteca" role="button" aria-label="Quitar">×</i>` : ""}</button>`).join("")}</div>
+      ${g.lut ? slider("g_lutMix", "Intensidad", g.lutMix ?? 1, 0, 1, 0.01, Math.round((g.lutMix ?? 1) * 100) + " %") : ""}<p class="fine">Tus archivos .cube quedan guardados para todos tus proyectos.</p></div>`;
+  box.innerHTML = lutSec + `<div class="sec"><h3>Look</h3><div class="looks">${looks}</div></div>
     <div class="sec"><h3>Ajustes finos <button class="btn small ghost" id="gReset">Restablecer</button></h3>
     ${sl("exposure", "Exposición")}${sl("contrast", "Contraste")}${sl("saturation", "Saturación")}${sl("temperature", "Temperatura (cálido +)")}${sl("tint", "Tinte (magenta +)")}${sl("vignette", "Viñeta")}</div>
     <div class="sec"><h3>Entre clips</h3><p class="fine">Mide brillo, saturación y temperatura de cada clip y los empareja, como hace un colorista al empezar.</p>
@@ -1249,6 +1394,19 @@ function renderColor() {
     <p class="fine">La imagen del visor es una aproximación en vivo. «Vista previa final» muestra el color exacto.</p>`;
   $$("#t-color [data-look]").forEach((b) => (b.onclick = () => { pushHistory(); g.look = b.dataset.look; changed(); seek(S.outT); }));
   ["exposure", "contrast", "saturation", "temperature", "tint", "vignette"].forEach((k) => bindRange("g_" + k, (v) => { g[k] = v; const a = activeVideo(); if (a.dataset.clip) a.style.filter = videoFilter(a.dataset.clip); }, (v) => num(v)));
+  paintLutThumbs(thumb);
+  $$("#t-color [data-cam]").forEach((el) => (el.onchange = (e) => setClipLog([el.dataset.cam], e.target.value).catch((x) => toast(x.message))));
+  $("#camSel").onchange = (e) => setClipLog(vids.map((c) => c.id), e.target.value).catch((x) => toast(x.message));
+  $("#lutIn").onchange = async (e) => { const fs = [...e.target.files]; e.target.value = ""; let last = null;
+    for (const f of fs) { try { last = await addLut(f); } catch (x) { toast(`«${f.name}»: ${x.message}`, 6000); } }
+    if (last) { pushHistory(); g.lut = last.id; g.lutMix = 1; changed(); seek(S.outT); renderColor(); } };
+  const ll = $("#t-color .lutlist");
+  if (ll) ll.onclick = async (e) => {
+    const del = e.target.closest("[data-lutdel]"), b = e.target.closest("[data-lut]");
+    if (del) { const id = del.dataset.lutdel; if (!confirm(`¿Quitar «${lutName(id)}» de tu biblioteca? Los proyectos que lo usan lo pierden.`)) return;
+      await api("DELETE", "/api/luts/" + id); delete LUT.data[id]; if (g.lut === id) { pushHistory(); g.lut = ""; changed(); } await loadLuts(); renderColor(); return; }
+    if (b) { pushHistory(); g.lut = b.dataset.lut; if (g.lutMix == null) g.lutMix = 1; changed(); seek(S.outT); renderColor(); } };
+  if ($("#g_lutMix")) bindRange("g_lutMix", (v) => { g.lutMix = v; }, (v) => Math.round(v * 100) + " %");
   $("#gReset").onclick = () => { pushHistory(); Object.assign(g, { look: "natural", exposure: 0, contrast: 0, saturation: 0, temperature: 0, tint: 0, vignette: 0 }); changed(); seek(S.outT); };
   $("#matchBtn").onclick = async () => { await flushSave(); await api("POST", `/api/projects/${P.id}/match-color`); toast("Midiendo los clips para igualar el color…"); };
 }
@@ -1431,10 +1589,10 @@ document.addEventListener("focusout", (e) => {
   e.target.value = v ? Math.floor(v / 60) + ":" + String(v % 60).padStart(2, "0") : "";
 });
 document.addEventListener("click", (e) => { const b = e.target.closest(".maxdur .md-chips button"); if (b) { pushHistory(); setMaxDur(b.closest(".maxdur"), b.dataset.v, true); } });
-function fmtShort(k) { return k === "vertical" ? "9:16" : k === "horizontal" ? "16:9" : k === "cuadrado" ? "1:1" : k; }
+function fmtShort(k) { return k === "vertical" ? "9:16" : k === "horizontal" ? "16:9" : k === "cuadrado" ? "1:1" : k === "cine" ? "2.39:1" : k; }
 function renderFormato() {
   const P = S.P, s = P.settings, box = $("#t-formato");
-  const desc = { vertical: "Reels, TikTok", horizontal: "YouTube", "4:5": "Feed", "5:4": "Feed horizontal", cuadrado: "Cuadrado" };
+  const desc = { vertical: "Reels, TikTok", horizontal: "YouTube", "4:5": "Feed", "5:4": "Feed horizontal", cuadrado: "Cuadrado", "3:2": "Open Gate", cine: "Cine" };
   const fm = Object.entries(S.meta.formats).map(([k, f]) => `<button data-f="${k}" class="${s.format === k ? "on" : ""}"><i style="width:${Math.round(24 * f.w / f.h)}px"></i><b>${fmtShort(k)}</b><span>${desc[k]}</span></button>`).join("");
   const G = geom(), mixed = P.clips.some((c) => c.width && Math.abs(c.width / c.height - G.W / G.H) > 0.01);
   box.innerHTML = `<div class="sec"><h3>Duración máxima</h3>${maxDurSeg("maxSeg", s.maxDur)}<p class="fine">Si el video queda más largo, se recorta al final (la intro y el cierre se respetan).</p></div>
@@ -1456,7 +1614,7 @@ function renderFormato() {
 function renderRef() {
   const P = S.P, ref = P.reference, box = $("#t-ref");
   if (!ref) {
-    box.innerHTML = `<div class="tip">Sube un video que te guste (un reel de otra cuenta, un anuncio, un video de un filmmaker). Reel Studio mide su ritmo de cortes, su color y su formato, y puede aplicarlos a tu proyecto.</div>
+    box.innerHTML = `<div class="tip">Sube un video que te guste (un reel de otra cuenta, un anuncio, un video de un filmmaker). Montara mide su ritmo de cortes, su color y su formato, y puede aplicarlos a tu proyecto.</div>
       <label class="btn primary"><input type="file" id="refIn" accept="video/*" hidden>Subir video de referencia</label>`;
     $("#refIn").onchange = (e) => e.target.files[0] && addReference(e.target.files[0]);
     return;
@@ -1477,14 +1635,14 @@ function renderRef() {
       <p class="fine">Describe qué armar con tus clips usando esta referencia como guía. Claude lo lee junto con la referencia y arma el video.</p>
       <textarea id="refPrompt" placeholder="Ej.: un reel de 30 s para el cliente, empieza con la toma de dron más llamativa, ritmo rápido como la referencia, el texto clave en el segundo 3 y cierra con el logo">${esc(ref.prompt || "")}</textarea>
       <button class="btn primary wide" id="refSend" style="margin-top:8px">Armar con la referencia y estas instrucciones</button>
-      <p class="fine">Luego dile a Claude en el chat: <b>«revisa mis pedidos de Reel Studio»</b>.</p></div>`;
+      <p class="fine">Luego dile a Claude en el chat: <b>«revisa mis pedidos de Montara»</b>.</p></div>`;
   $("#refPrompt").oninput = (e) => { ref.prompt = e.target.value; scheduleSave(); };
   $("#refSend").onclick = async () => {
     const t = $("#refPrompt").value.trim();
     if (!t) { toast("Escribe primero cómo quieres el video."); return; }
     await flushSave();
     S.P = await api("POST", `/api/projects/${P.id}/requests`, { text: t, kind: "referencia" });
-    render(); toast("Listo. Ahora dile a Claude: «revisa mis pedidos de Reel Studio».", 5000);
+    render(); toast("Listo. Ahora dile a Claude: «revisa mis pedidos de Montara».", 5000);
   };
   $("#refIn").onchange = (e) => e.target.files[0] && addReference(e.target.files[0]);
   $("#refDel").onclick = async () => { await flushSave(); S.P = await api("DELETE", `/api/projects/${P.id}/reference`); render(); };
@@ -1550,7 +1708,7 @@ function renderExpOpts() {
   const anyHdr = P.clips.some((c) => c.hdr);
   $("#eHdrRow").hidden = !anyHdr || E.codec === "prores";
   $("#eHdr").checked = P.settings.hdr !== false;
-  const hdr = P.clips.length && P.clips.every((c) => c.hdr) && P.settings.grade.look === "natural" && P.settings.hdr !== false;
+  const hdr = P.clips.length && P.clips.every((c) => c.hdr) && P.settings.grade.look === "natural" && !P.settings.grade.lut && P.clips.every((c) => !c.log) && P.settings.hdr !== false;
   $("#codecNote").textContent = E.codec === "prores" ? "Archivo .mov muy pesado, sin pérdida visible: para seguir en Premiere, Final Cut o DaVinci." : hdr ? "Tus clips son HDR: sale en HEVC 10-bit HDR para conservar el brillo del iPhone." : anyHdr && P.settings.hdr === false ? "HDR apagado: colores normales (SDR), se ven igual en todos los teléfonos." : "MP4 listo para Instagram, TikTok y YouTube.";
   $("#expInfo").textContent = `Duración ${fmt(S.plan.total)} · ${G.label} · ${W}×${H} · ${E.fps} fps`;
   $("#expGo").textContent = `Exportar ${E.codec === "prores" ? "MOV" : "MP4"} ${W}×${H}`;
@@ -1648,7 +1806,7 @@ async function runUpdate() {
   document.body.classList.add("updating"); showUpdPill();
   const ov = document.createElement("div"); ov.className = "updov";
   ov.innerHTML = '<div class="upd-card glass"><div class="upd-orb"><img src="/static/logo.svg" alt=""><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" class="trk"/><circle cx="60" cy="60" r="54" class="arc" id="updArc"/></svg></div>' +
-    '<h2>Actualizando Reel Studio</h2><p id="updStep">Guardando tu trabajo…</p><ol class="upd-steps"><li class="on">Guardar</li><li>Descargar</li><li>Instalar</li><li>Abrir</li></ol></div>';
+    '<h2>Actualizando Montara</h2><p id="updStep">Guardando tu trabajo…</p><ol class="upd-steps"><li class="on">Guardar</li><li>Descargar</li><li>Instalar</li><li>Abrir</li></ol></div>';
   document.body.appendChild(ov); requestAnimationFrame(() => ov.classList.add("show"));
   const arc = ov.querySelector("#updArc"), steps = ov.querySelectorAll(".upd-steps li");
   let pct = 0, target = 8;
@@ -1662,7 +1820,7 @@ async function runUpdate() {
     step(1, "Descargando la versión nueva…", 55);
     const pr = setInterval(async () => { try { const x = await api("GET", "/api/update/progress"); if (x.step) { target = Math.max(target, x.pct); $("#updStep").textContent = x.step; } } catch (_) {} }, 700);
     let r; try { r = await api("POST", "/api/update"); } finally { clearInterval(pr); }
-    if (r.full) { step(3, "Reel Studio se cierra y vuelve a abrir solo, ya actualizado.", 100); return; }
+    if (r.full) { step(3, "Montara se cierra y vuelve a abrir solo, ya actualizado.", 100); return; }
     if (!r.updated) { step(3, "Ya tienes la última versión.", 100); updInfo = null; $("#updateBtn").hidden = true; await sleep(900); ov.remove(); document.body.classList.remove("updating"); return; }
     step(2, "Instalando mejoras…", 85);
     await sleep(600);
@@ -1671,7 +1829,7 @@ async function runUpdate() {
       await sleep(400);
       try { const h = await fetch("/api/health", { cache: "no-store" }); if (h.ok) { target = 100; await sleep(350); location.reload(); return; } } catch (_) {}
     }
-    fail("La versión nueva se instaló pero tardó en abrir. Cierra y vuelve a abrir Reel Studio.");
+    fail("La versión nueva se instaló pero tardó en abrir. Cierra y vuelve a abrir Montara.");
   } catch (e) { fail("No se pudo actualizar: " + e.message); }
 }
 $("#updateBtn").addEventListener("click", () => openUpdDlg(updInfo));
@@ -1826,7 +1984,7 @@ function renderAnim() {
   const kinds = Object.keys(ANIM_LABEL).filter((k) => k !== "escena").map((k) => `<button class="akind" data-add="${k}">${ANIM_ICON[k]}<span>${ANIM_LABEL[k]}</span></button>`).join("");
   const engine = !st ? "" : st.ready ? "" : st.installing
     ? `<div class="note"><span class="spin"></span> Activando el motor de animaciones… (solo esta vez)</div>`
-    : `<div class="note">Las animaciones se ven aquí al instante. Para exportarlas, Reel Studio descarga su motor una sola vez (unos 150 MB). <button class="btn small" id="animInstall">Activar ahora</button></div>`;
+    : `<div class="note">Las animaciones se ven aquí al instante. Para exportarlas, Montara descarga su motor una sola vez (unos 150 MB). <button class="btn small" id="animInstall">Activar ahora</button></div>`;
   const card = (a) => {
     const open = S.selAnim === a.id;
     const subLabel = a.kind === "nombre" ? "Cargo" : a.kind === "ubicacion" ? "Referencia" : a.kind === "dato" ? "Texto debajo" : a.kind === "titulo" ? "Subtítulo (opcional)" : "";
@@ -2030,6 +2188,7 @@ async function trackMakes(jobs) {
 const FMT_USE = {
   vertical: "Reels, TikTok, Stories", horizontal: "YouTube", "4:5": "Feed Instagram",
   "5:4": "Feed horizontal", cuadrado: "Feed, LinkedIn",
+  "3:2": "Open Gate", cine: "Cinematográfico",
 };
 function fmtCards(sel) {
   return Object.entries(S.meta.formats).map(([k, v]) => {
@@ -2298,7 +2457,7 @@ async function sendAsist() {
 /* ---------------------------------------------------------------- pantalla de inicio */
 function hideSplash() {
   const sp = $("#splash"); if (!sp || sp.classList.contains("out")) return;
-  const wait = Math.max(0, 2500 - (performance.now() - (window.__t0 || 0)));
+  const wait = Math.max(0, 2750 - (performance.now() - (window.__t0 || 0)));
   setTimeout(() => { sp.classList.add("out"); setTimeout(() => sp.remove(), 1000); }, wait);
 }
 /* ---------------------------------------------------------------- novedades */
@@ -2335,12 +2494,11 @@ window.__t0 = performance.now();
     setTimeout(start, 1200);
   } catch (_) { start(); }
 })();
-(function centerLogo() { // el logo empieza solo en el centro y luego se corre para que salga el nombre
+(function centerLogo() { // la marca empieza sola en el centro y se corre para dar lugar al nombre
   const lk = document.getElementById("lk"); if (!lk) return;
   const w = lk.querySelector(".lk-word").getBoundingClientRect().width, gap = parseFloat(getComputedStyle(lk).columnGap) || 0;
   lk.style.setProperty("--shift", ((w + gap) / 2).toFixed(1) + "px");
-  lk.querySelectorAll(".lk-in span").forEach((sp) => sp.style.setProperty("--x", (sp.offsetLeft + sp.offsetWidth + 4) + "px"));
-  if (document.fonts && !centerLogo.done) { centerLogo.done = true; document.fonts.load('800 60px "Poppins ExtraBold"').then(centerLogo).catch(() => {}); }
+  if (document.fonts && !centerLogo.done) { centerLogo.done = true; document.fonts.load('600 60px "Poppins SemiBold"').then(centerLogo).catch(() => {}); }
 })();
 setTimeout(hideSplash, 4500);
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Reel Studio</title>
+<title>Montara</title>
 <link rel="icon" type="image/png" href="/static/logo-64.png">
 <link rel="apple-touch-icon" href="/static/logo-256.png">
 <link rel="stylesheet" href="/static/styles.css">
@@ -13,24 +13,20 @@
 <div class="backdrop" aria-hidden="true"></div>
 <div id="splash" aria-hidden="true">
   <div class="lk" id="lk">
-    <svg viewBox="196 280 600 490" class="lk-mark">
-      <defs><linearGradient id="spen" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3E6CF0"/><stop offset="1" stop-color="#2B5BD7"/></linearGradient></defs>
-      <rect class="lb b1" x="236" y="300" width="214" height="76" rx="38" fill="#FFE14D"/>
-      <rect class="lb b2" x="478" y="300" width="310" height="76" rx="38" fill="currentColor"/>
-      <rect class="lb b3" x="236" y="474" width="420" height="76" rx="38" fill="currentColor" fill-opacity=".28"/>
-      <path class="lpen" d="M196 532 L 724 488" stroke="url(#spen)" stroke-width="54" stroke-linecap="round" fill="none"/>
-      <rect class="lb b4" x="236" y="648" width="330" height="76" rx="38" fill="currentColor"/>
-      <path class="lplay" d="M640 628 L 640 744 Q 640 760 654 752 L 752 698 Q 766 686 752 674 L 654 620 Q 640 612 640 628 Z" fill="currentColor"/>
-    </svg>
-    <div class="lk-word"><div class="lk-in"><span>R</span><span>e</span><span>e</span><span>l</span><span class="sp">&nbsp;</span><span class="st">S</span><span class="st">t</span><span class="st">u</span><span class="st">d</span><span class="st">i</span><span class="st">o</span></div></div>
+    <svg viewBox="300 216 520 592" class="mk lk-mark"><g transform="translate(-6 2)" stroke-width="30" stroke-linejoin="round">
+      <polygon class="mk-l" points="350,262 556,382 496,672 350,758"/><polygon class="mk-r" points="630,425 780,512 588,624"/></g>
+      <path class="lk-cut" d="M640 130 L468 900"/></svg>
+    <div class="lk-word"><span style="--i:0">M</span><span style="--i:1">o</span><span style="--i:2">n</span><span style="--i:3">t</span><span style="--i:4">a</span><span style="--i:5">r</span><span style="--i:6">a</span></div>
   </div>
 </div>
 <div id="home" hidden>
  <div class="home-win">
   <header class="home-top">
-    <div class="home-brand"><img src="/static/logo.svg" alt="" width="40" height="40"><div><b>Reel Studio</b><span>Editor de video</span></div></div>
+    <div class="home-brand"><svg viewBox="300 216 520 592" class="mk" aria-hidden="true"><g transform="translate(-6 2)" stroke-width="30" stroke-linejoin="round"><polygon class="mk-l" points="350,262 556,382 496,672 350,758"/><polygon class="mk-r" points="630,425 780,512 588,624"/></g></svg><b>Montara</b></div>
     <button class="btn magic big" id="homeNew" type="button">Nuevo proyecto</button>
   </header>
+  <h2 class="home-h">Empezar</h2>
+  <div class="home-kinds" id="homeKinds"></div>
   <h2 class="home-h">Tus proyectos</h2>
   <div class="home-grid" id="homeGrid"></div>
  </div>
@@ -39,7 +35,7 @@
 
   <!-- barra superior -->
   <header class="toolbar">
-    <button class="home-btn" id="goHome" type="button" title="Mis proyectos"><img src="/static/logo.svg" alt="" width="22" height="22"><span>Proyectos</span></button>
+    <button class="home-btn" id="goHome" type="button" title="Mis proyectos"><svg viewBox="300 216 520 592" class="mk" aria-hidden="true"><g transform="translate(-6 2)" stroke-width="30" stroke-linejoin="round"><polygon class="mk-l" points="350,262 556,382 496,672 350,758"/><polygon class="mk-r" points="630,425 780,512 588,624"/></g></svg><span>Proyectos</span></button>
     <span class="sepv"></span>
     <input class="title" id="projTitle" aria-label="Nombre del proyecto" placeholder="Sin proyecto" disabled>
     <div class="savestate" id="saveState" aria-live="polite"></div>
@@ -57,6 +53,8 @@
       <div class="menu" id="appMenu" hidden>
         <div class="menu-l">Apariencia</div>
         <div class="seg" id="themeSeg"><button data-v="dark">Oscuro</button><button data-v="light">Claro</button><button data-v="auto">Sistema</button></div>
+        <div class="menu-l" style="margin-top:10px">Liquid Glass</div>
+        <div class="seg" id="glassSeg"><button data-v="0">Apagado</button><button data-v="1">Encendido</button></div>
         <hr>
         <button type="button" id="iaBtn">Inteligencia artificial…</button>
         <button type="button" id="checkUpdBtn">Buscar actualizaciones</button>
@@ -83,7 +81,7 @@
         <div class="dropzone" id="dropZone">
           <div class="guide">
             <h1 id="dzTitle">Nuevo video</h1>
-            <p class="fine" id="dzText">Cuatro pasos y Reel Studio hace el resto: limpia, arma, da color, pone subtítulos y animaciones. Después cambias lo que quieras. Todo se procesa en tu computadora.</p>
+            <p class="fine" id="dzText">Cuatro pasos y Montara hace el resto: limpia, arma, da color, pone subtítulos y animaciones. Después cambias lo que quieras. Todo se procesa en tu computadora.</p>
             <div class="steps">
               <section class="step"><i>1</i><h3>Tus videos</h3><p class="fine">Tomas hablando, de dron o de cámara. Puedes elegir varios.</p>
                 <div class="dz-btns"><label class="btn primary"><input type="file" id="fileInput" accept="video/*,.mov,.mp4,.m4v,.mkv,.mts" multiple hidden>Elegir videos</label>

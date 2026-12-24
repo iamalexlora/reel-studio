@@ -83,7 +83,11 @@ def parse(text: str) -> dict:
         say(f"dura {int(secs) // 60}:{int(secs) % 60:02d}" if secs >= 60 else f"dura {int(secs)} s")
 
     # --- formato
-    if re.search(r"horizontal|youtube|16:9|apaisad", t):
+    if re.search(r"open ?gate|3:2", t):
+        mk["format"] = "3:2"; say("formato Open Gate 3:2")
+    elif re.search(r"2[.,:]39|2[.,:]35|cinemasc|formato (de )?cine", t):
+        mk["format"] = "cine"; say("formato cine 2.39:1")
+    elif re.search(r"horizontal|youtube|16:9|apaisad", t):
         mk["format"] = "horizontal"; say("formato horizontal")
     elif re.search(r"cuadrad|1:1", t):
         mk["format"] = "cuadrado"; say("formato cuadrado")

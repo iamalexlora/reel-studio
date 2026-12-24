@@ -30,4 +30,6 @@ for _ in range(40):
 print((root / "logs/actualizaciones.log").read_text())
 assert U.shell_current() == new, "no se reemplazó"
 subprocess.run(["codesign", "--verify", "--deep", "--strict", str(app)], check=True)
+name = subprocess.run(["swift", "-e", 'import Foundation; print(FileManager.default.displayName(atPath: "/Applications/Reel Studio.app"))'], capture_output=True, text=True)
+print("nombre que muestra el Finder:", name.stdout.strip(), name.stderr[-300:])
 print("ACTUALIZACIÓN COMPLETA OK")

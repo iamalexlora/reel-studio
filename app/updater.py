@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reel Studio — actualizador automático desde GitHub.
+"""Montara — actualizador automático desde GitHub.
 
 Lee ~/ReelStudio/config/update.json:
     {"repo": "usuario/reel-studio", "branch": "main", "token": ""}
@@ -213,7 +213,7 @@ def shell_apply(c: dict, sh: dict, reopen=True, server_pid=0) -> bool:
             subprocess.Popen(args, creationflags=flags | 0x01000000, close_fds=True)
         except OSError:
             subprocess.Popen(args, creationflags=flags, close_fds=True)
-    PROGRESS.update(pct=95, step="Reel Studio se cierra y vuelve a abrir solo…")
+    PROGRESS.update(pct=95, step="Montara se cierra y vuelve a abrir solo…")
     return True
 
 
@@ -266,7 +266,7 @@ def apply(log=print) -> dict:
                 tf.extractall(tmp, members=safe)
         top = next(Path(tmp).iterdir())
         if not (top / "app" / "server.py").exists():
-            raise RuntimeError("La descarga no parece Reel Studio; no se instaló nada.")
+            raise RuntimeError("La descarga no parece Montara; no se instaló nada.")
         # copia todo menos lo del usuario; borra archivos del programa que ya no existen
         for item in ROOT.iterdir():
             if item.name not in KEEP and not (top / item.name).exists():

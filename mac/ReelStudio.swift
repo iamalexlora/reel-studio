@@ -1,5 +1,5 @@
-// Reel Studio — app para Mac.
-// Ventana propia que arranca el servidor local de Reel Studio (~/ReelStudio) y muestra el editor.
+// Montara — app para Mac.
+// Ventana propia que arranca el servidor local de Montara (~/ReelStudio) y muestra el editor.
 // El programa (Python + interfaz) se actualiza solo desde GitHub; esta app casi nunca cambia.
 
 import Cocoa
@@ -117,7 +117,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDe
                           styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                           backing: .buffered, defer: false)
         window.delegate = self
-        window.title = "Reel Studio"          // se usa en el menú Ventana y Mission Control
+        window.title = "Montara"          // se usa en el menú Ventana y Mission Control
         window.titleVisibility = .hidden        // pero no se muestra arriba
         window.titlebarAppearsTransparent = true
         window.backgroundColor = NSColor(name: nil) { ap in
@@ -174,7 +174,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDe
         // Copia el programa que viene dentro de la app si falta o es de antes del actualizador.
         if !exists("app/server.py") || !exists("app/updater.py") {
             copied = true
-            show("Preparando Reel Studio", "Copiando el programa…")
+            show("Preparando Montara", "Copiando el programa…")
             try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
             run("/usr/bin/rsync", ["-a", "--exclude", "proyectos", "--exclude", ".venv", "--exclude", "logs",
                                    "--exclude", "config", "--exclude", "VERSION",
@@ -213,7 +213,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDe
                 if serverUp() { loadEditor(); return }
                 Thread.sleep(forTimeInterval: 1)
             }
-            show("La instalación no terminó", "Revisa la ventana de Terminal y vuelve a abrir Reel Studio.", spinner: false)
+            show("La instalación no terminó", "Revisa la ventana de Terminal y vuelve a abrir Montara.", spinner: false)
             return
         }
 
@@ -229,7 +229,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDe
             Thread.sleep(forTimeInterval: 0.5)
         }
         let tail = out.split(separator: "\n").suffix(4).joined(separator: "<br>")
-        show("No pude abrir Reel Studio",
+        show("No pude abrir Montara",
              "El servidor no arrancó (código \(code)). Revisa ~/ReelStudio/logs/servidor.log.<br><br>\(tail)",
              spinner: false)
     }
@@ -243,7 +243,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDe
             let a = NSAlert()
             a.messageText = "Activar actualizaciones automáticas"
             a.informativeText = "Tu repositorio de GitHub es privado. Pega el token de solo lectura " +
-                "(empieza con github_pat_) para que Reel Studio se actualice solo cada vez que hagas cambios."
+                "(empieza con github_pat_) para que Montara se actualice solo cada vez que hagas cambios."
             let field = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 340, height: 24))
             field.placeholderString = "github_pat_…"
             a.accessoryView = field
@@ -281,10 +281,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDe
         let main = NSMenu()
         let appItem = NSMenuItem(); main.addItem(appItem)
         let appMenu = NSMenu()
-        appMenu.addItem(withTitle: "Acerca de Reel Studio", action: #selector(showAbout), keyEquivalent: "")
+        appMenu.addItem(withTitle: "Acerca de Montara", action: #selector(showAbout), keyEquivalent: "")
         appMenu.addItem(.separator())
-        appMenu.addItem(withTitle: "Ocultar Reel Studio", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
-        appMenu.addItem(withTitle: "Salir de Reel Studio", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: "Ocultar Montara", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        appMenu.addItem(withTitle: "Salir de Montara", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = appMenu
 
         let editItem = NSMenuItem(); main.addItem(editItem)
@@ -359,14 +359,16 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDe
     @objc func showAbout() {
         NSApp.activate(ignoringOtherApps: true)
         NSApp.orderFrontStandardAboutPanel(options: [
-            .applicationName: "Reel Studio",
+            .applicationName: "Montara",
             .applicationVersion: versionText(),
             .version: "",
             .credits: creditsText(),
         ])
     }
     @objc func openExports() {
-        let p = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Movies/Reel Studio")
+        let movies = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Movies")
+        let old = movies.appendingPathComponent("Reel Studio")   // carpeta del nombre anterior
+        let p = FileManager.default.fileExists(atPath: old.path) ? old : movies.appendingPathComponent("Montara")
         try? FileManager.default.createDirectory(at: p, withIntermediateDirectories: true)
         NSWorkspace.shared.open(p)
     }
@@ -388,7 +390,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDe
             DispatchQueue.main.async {
                 let a = NSAlert()
                 if updated {
-                    a.messageText = "Reel Studio se actualizó"
+                    a.messageText = "Montara se actualizó"
                 } else if out.contains("No se pudo") || out.contains("no configuradas") {
                     a.messageText = "No se pudo buscar actualizaciones"
                     a.informativeText = out.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -410,7 +412,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDe
            jobs.contains(where: { ($0["kind"] as? String) == "export" || ($0["kind"] as? String) == "transcribe" }) {
             let a = NSAlert()
             a.messageText = "Hay un trabajo en curso"
-            a.informativeText = "Reel Studio está exportando o transcribiendo. Si sales ahora, se cancela."
+            a.informativeText = "Montara está exportando o transcribiendo. Si sales ahora, se cancela."
             a.addButton(withTitle: "Seguir trabajando")
             a.addButton(withTitle: "Salir igual")
             if a.runModal() == .alertFirstButtonReturn { return .terminateCancel }
@@ -504,7 +506,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDe
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         if webView.url?.host == "localhost" || (error as NSError).code == NSURLErrorCannotConnectToHost {
-            show("Reel Studio se detuvo", "Volviendo a abrir…")
+            show("Montara se detuvo", "Volviendo a abrir…")
             DispatchQueue.global().async { Thread.sleep(forTimeInterval: 0.6); self.boot() }
         }
     }

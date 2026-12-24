@@ -1,4 +1,4 @@
-"""Inteligencia artificial de Reel Studio.
+"""Inteligencia artificial de Montara.
 
 Por defecto usa servicios gratuitos que no piden cuenta ni instalar nada:
   - texto: Pollinations (carril anónimo) y, de respaldo, AI Horde (voluntarios)

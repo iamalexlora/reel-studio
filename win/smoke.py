@@ -67,7 +67,7 @@ try:
     print("servidor OK:", h)
     assert h is not None
     html = urllib.request.urlopen("http://127.0.0.1:8765/", timeout=3).read()
-    assert b"Reel Studio" in html
+    assert b"Montara" in html
     urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8765/api/shutdown", data=b"", method="POST"), timeout=3)
     srv.wait(timeout=10)
     print("apagado OK")

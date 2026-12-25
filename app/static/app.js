@@ -219,13 +219,13 @@ async function loadProjects() { S.projects = await api("GET", "/api/projects"); 
 async function loadBrands() { S.brands = await api("GET", "/api/brands"); renderBrands(); }
 function renderProjects() {
   const nav = $("#projList");
-  if (!S.projects.length) { nav.innerHTML = `<p class="fine" style="padding:0 8px">Aún no hay proyectos.</p>`; return; }
-  nav.innerHTML = S.projects.map((p) => `
+  if (!S.projects.length) { setHTML(nav, `<p class="fine" style="padding:0 8px">Aún no hay proyectos.</p>`); return; }
+  setHTML(nav, S.projects.map((p) => `
     <a href="#${p.id}" class="${S.P && S.P.id === p.id ? "on" : ""}">
       <span class="pthumb" style="${p.thumb ? `background-image:url(/media/${p.id}/file/${p.thumb}_thumb.jpg?${S.thumbV || ""})` : ""}"></span>
       <span><span class="pn">${esc(p.name)}</span><span class="pm">${p.status === "transcribiendo" ? "procesando…" : `${p.clips} clips · ${fmt(p.outDuration)}`}</span></span>
       <button class="del" data-del="${p.id}" title="Borrar proyecto" aria-label="Borrar ${esc(p.name)}">✕</button>
-    </a>`).join("");
+    </a>`).join(""));
 }
 function renderBrands() {
   $("#brandList").innerHTML = S.brands.map((k) => `
@@ -318,17 +318,20 @@ function closeProject() {
   for (const id in animFrames) { animFrames[id].remove(); delete animFrames[id]; }
   S.P = null; S.plan = null; S.history = [];
 }
+/* solo redibuja si algo cambió: volver a crear lo mismo hace parpadear lo que está bajo el mouse */
+function setHTML(el, html) { if (el.__html === html) return false; el.__html = html; el.innerHTML = html; return true; }
 function renderHome() {
-  if (S.meta) $("#homeKinds").innerHTML = fmtCards("");
+  if (S.meta) setHTML($("#homeKinds"), fmtCards(""));
   paintIA();
   const g = $("#homeGrid"), L = S.projects || [];
   const ago = (t) => { const d = (Date.now() / 1000 - t) / 86400; return d < 1 ? "hoy" : d < 2 ? "ayer" : d < 30 ? `hace ${Math.floor(d)} días` : new Date(t * 1000).toLocaleDateString("es"); };
-  g.innerHTML = `<button class="hcard new" data-new="1"><span class="plus"></span><b>Nuevo proyecto</b><span class="fine">Sube tus videos y te guío paso a paso</span></button>` +
+  setHTML(g, `<button class="hcard new" data-new="1"><span class="plus"></span><b>Nuevo proyecto</b><span class="fine">Sube tus videos y te guío paso a paso</span></button>` +
     L.map((p) => `<a class="hcard" href="#${p.id}" data-open="${p.id}">
       <span class="hthumb" style="${p.thumb ? `background-image:url(/media/${p.id}/file/${p.thumb}_thumb.jpg?${S.thumbV || ""})` : ""}">${p.thumb ? "" : '<span class="fine">Sin videos aún</span>'}</span>
-      ${S.makeJobs[p.id] ? `<span class="hbusy"><span class="spin"></span> Haciendo el video · ${Math.round((S.makeJobs[p.id].progress || 0) * 100)}%</span>` : ""}
+      ${S.makeJobs[p.id] ? `<span class="hbusy"><span class="spin"></span> Haciendo el video · <span class="hpct"></span></span>` : ""}
       <span class="hinfo"><b>${esc(p.name)}</b><span class="fine">${p.clips} clip${p.clips === 1 ? "" : "s"} · ${fmt(p.outDuration)} · ${ago(p.updated)}</span></span>
-      <button class="hdel" data-hdel="${p.id}" title="Borrar proyecto" aria-label="Borrar ${esc(p.name)}">✕</button></a>`).join("");
+      <button class="hdel" data-hdel="${p.id}" title="Borrar proyecto" aria-label="Borrar ${esc(p.name)}">✕</button></a>`).join(""));
+  L.forEach((p) => { const j = S.makeJobs[p.id], e = j && [...g.children].find((x) => x.dataset.open === p.id); if (e) e.querySelector(".hpct").textContent = Math.round((j.progress || 0) * 100) + "%"; });
 }
 async function showHome() {
   if (S.P) { try { await flushSave(); } catch (_) {} }

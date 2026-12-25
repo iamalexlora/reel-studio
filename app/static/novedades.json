@@ -5,7 +5,8 @@
   "title": "Escribe a qué va enfocado tu video",
   "items": [
    "Al crear un proyecto puedes escribir con tus palabras para qué es el video, además de elegir una opción o en lugar de ella. El asistente lo usa para el tono y para decidir qué resaltar.",
-   "Se puede cambiar después en la guía del proyecto."
+   "Se puede cambiar después en la guía del proyecto.",
+   "Corregido: las tarjetas de proyectos ya no parpadean al pasar el mouse."
   ]
  },
  {

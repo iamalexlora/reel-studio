@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 SHA="${GITHUB_SHA:-$(git rev-parse HEAD)}"
 REPO="${GITHUB_REPOSITORY:-iamalexlora/reel-studio}"
-VERSION="1.$(git rev-list --count HEAD)"
+VERSION="$(python3 -c 'import json;print(json.load(open("app/static/novedades.json"))[0]["v"])')"
 rm -rf build dist && mkdir -p build dist
 
 APP="build/Reel Studio.app"

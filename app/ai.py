@@ -26,6 +26,7 @@ import urllib.request
 from pathlib import Path
 
 import engine as E
+import red  # noqa: F401  (certificados incluidos)
 
 CONF = E.HOME / "config" / "ia.json"
 UA = "ReelStudio/2 (+https://github.com/iamalexlora/reel-studio)"

@@ -30,6 +30,8 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+import red
+
 ROOT = Path(__file__).resolve().parent.parent          # ~/ReelStudio
 CONFIG = ROOT / "config" / "update.json"
 VERSION = ROOT / "VERSION"
@@ -62,7 +64,7 @@ def _open(url: str, c: dict, timeout: float, accept="application/vnd.github+json
     h = {"User-Agent": "ReelStudio-updater", "Accept": accept}
     if c.get("token"):
         h["Authorization"] = f"Bearer {c['token']}"
-    op = urllib.request.build_opener(_NoAuthRedirect)
+    op = urllib.request.build_opener(_NoAuthRedirect, red.handler())
     try:
         return op.open(urllib.request.Request(url, headers=h), timeout=timeout)
     except urllib.error.HTTPError as ex:
@@ -251,7 +253,7 @@ def check() -> dict:
     try:
         lt = latest(c)
     except Exception as ex:
-        return {"configured": True, "available": False, "current": current(), "error": str(ex)}
+        return {"configured": True, "available": False, "current": current(), "error": red.explain(ex)}
     sh = shell_latest(c)
     avail = lt["sha"] != current() or bool(sh)
     news = []
@@ -330,5 +332,5 @@ if __name__ == "__main__":
         try:
             print(json.dumps(apply(), ensure_ascii=False))
         except Exception as ex:
-            print("No se pudo actualizar:", ex)
+            print("No se pudo actualizar:", red.explain(ex))
             sys.exit(1)

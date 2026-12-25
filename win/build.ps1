@@ -4,7 +4,7 @@ $ProgressPreference = "SilentlyContinue"
 Set-Location (Split-Path $PSScriptRoot -Parent)
 $sha  = if ($env:GITHUB_SHA) { $env:GITHUB_SHA } else { (git rev-parse HEAD) }
 $repo = if ($env:GITHUB_REPOSITORY) { $env:GITHUB_REPOSITORY } else { "iamalexlora/reel-studio" }
-$ver  = "1.$(git rev-list --count HEAD)"
+$ver  = (Get-Content -Raw -Encoding utf8 app\static\novedades.json | ConvertFrom-Json)[0].v
 
 Remove-Item -Recurse -Force build, dist -ErrorAction SilentlyContinue
 $rs = "build\win\ReelStudio"
@@ -39,6 +39,8 @@ Copy-Item $ff.FullName, (Join-Path $ff.DirectoryName "ffprobe.exe") "$rs\runtime
 Write-Host "▸ Prueba del motor"
 & $py win\smoke.py "$rs\app"
 if ($LASTEXITCODE -ne 0) { throw "la prueba del motor falló" }
+& $py win\prueba_certificados.py "$rs\app"
+if ($LASTEXITCODE -ne 0) { throw "la prueba de certificados falló" }
 Get-ChildItem "$rs\app" -Recurse -Directory -Filter __pycache__ | Remove-Item -Recurse -Force
 
 Write-Host "▸ App (ventana)"

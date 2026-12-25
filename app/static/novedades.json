@@ -1,170 +1,17 @@
 [
  {
-  "v": "4.3",
-  "date": "24 dic 2026",
-  "title": "Opus 5.6 en el asistente",
+  "v": "1.0",
+  "date": "25 dic 2026",
+  "title": "Zenda 1.0",
   "items": [
-   "Elige entre Claude Opus 5.6, Sonnet 5.6 y Haiku 5.5, tanto con tu cuenta como con clave de API."
-  ]
- },
- {
-  "v": "4.2",
-  "date": "24 dic 2026",
-  "title": "Reel Studio ahora se llama Zenda",
-  "items": [
-   "Nombre, logo, animación y sonido de entrada nuevos. Tus proyectos y ajustes siguen igual.",
+   "Primera versión con el nombre Zenda. La numeración empieza de nuevo; tus proyectos y ajustes siguen igual.",
+   "Windows: corregido el error de certificado que impedía buscar actualizaciones en algunas computadoras.",
+   "Elige entre Claude Opus 5.6, Sonnet 5.6 y Haiku 5.5, tanto con tu cuenta como con clave de API.",
    "Al crear un proyecto eliges el formato (incluidos Open Gate 3:2 y Cine 2.39:1) y para qué es el video: redes, marketing, inmobiliaria, boda, cine, entrevista y más. Con eso se prepara el estilo y se guía al asistente.",
    "El asistente separa mejor las frases: ya no mezcla el final de una con el comienzo de otra ni las corta a la mitad.",
    "La inteligencia artificial se elige desde el inicio, y puedes entrar con tu cuenta de Claude desde el programa.",
    "Color: 11 LUTs incluidos, tus archivos .cube y conversión del log de Sony, Canon, Panasonic, Fujifilm, Nikon, DJI y iPhone.",
    "Botones Liquid Glass: enciéndelos en Ajustes, dentro de Apariencia."
-  ]
- },
- {
-  "v": "4.0",
-  "date": "24 dic 2026",
-  "title": "Interfaz nueva y asistente",
-  "items": [
-   "Interfaz rediseñada: secciones a la izquierda, video al centro y línea de tiempo a todo el ancho.",
-   "Asistente: escribe cómo quieres el video y arma escenas animadas con las palabras que se dicen.",
-   "Inteligencia artificial gratuita incluida, sin crear cuenta. Si tienes clave de API de Claude, puedes usarla en Ajustes.",
-   "Las escenas usan cuadros de tu video, fotos libres o imágenes generadas, y se cambian una por una.",
-   "Las actualizaciones ahora también renuevan el programa instalado, no solo el editor.",
-   "Corregido: los cambios en los títulos se guardan siempre.",
-   "Corregido: la línea de tiempo muestra la duración real cuando no se quitan los silencios."
-  ]
- },
- {
-  "v": "3.3",
-  "date": "12 nov 2026",
-  "title": "Probar estilos",
-  "items": [
-   "Nuevo botón «Probar estilos»: mira tu video con hasta 4 estilos a la vez antes de decidir.",
-   "Cada prueba usa lo que se dice en tu video: subtítulos con el estilo y frases clave como animación.",
-   "Eliges cuánto dura cada prueba (10, 15 o 25 s) y con «Usar este estilo» se aplica al proyecto."
-  ]
- },
- {
-  "v": "3.2",
-  "date": "7 nov 2026",
-  "title": "Lo que escribes, se hace",
-  "items": [
-   "«Cuéntame cómo lo quieres» ahora sí cambia el video: duración, ritmo, estilo, colores, transiciones, subtítulos, música, título y cierre.",
-   "Ejemplos: «que dure 1:30», «ritmo rápido», «subtítulos amarillos arriba», «solo cortes», «colores cálidos», «música suave de fondo», «título: Mi viaje», «termina invitando a seguirme».",
-   "Lo que escribes manda sobre las opciones marcadas.",
-   "Al terminar te muestro qué entendí de tu pedido.",
-   "El pedido no tiene límite de texto: escribe todo lo que quieras y el cuadro crece solo.",
-   "Los pedidos ya no se quedan en «Pendiente»: se aplican al instante y quedan como «Hecho» con lo que se cambió.",
-   "Puedes borrar un pedido con la × de su tarjeta.",
-   "Opción para apagar el HDR al exportar: el video sale con colores normales que se ven igual en todos los teléfonos.",
-   "Exportar sin HDR ya no sale desaturado: los colores quedan como en la vista previa."
-  ]
- },
- {
-  "v": "3.1",
-  "date": "7 nov 2026",
-  "title": "Duración exacta y transiciones al ritmo",
-  "items": [
-   "Si eliges 3 minutos, el video dura 3 minutos: las tomas se repiten tomando otras partes de tus videos hasta llenarlo.",
-   "Sin duración elegida y con música, el video dura lo que la canción (hasta 3 minutos).",
-   "La música ya no se pierde si le das a «Hacer mi video» mientras todavía se está analizando.",
-   "Transiciones variadas según el estilo: las fuertes caen al inicio de cada frase de la canción y los cortes, en el tiempo.",
-   "Nuevo botón «Variadas ♪» en Transiciones para volver a repartirlas al ritmo."
-  ]
- },
- {
-  "v": "3.0",
-  "date": "7 nov 2026",
-  "title": "Música que se oye y colores naturales",
-  "items": [
-   "La música que agregas ahora suena fuerte y clara cuando el video no tiene voces.",
-   "El volumen del video final se nivela solo, también en la vista previa.",
-   "Los videos del iPhone (HDR) se convierten con colores fieles, sin verse lavados ni pasados.",
-   "El ajuste automático de color es mucho más suave y ya no cambia los tonos de forma rara."
-  ]
- },
- {
-  "v": "2.9",
-  "date": "7 nov 2026",
-  "title": "Tus videos en orden",
-  "items": [
-   "Los videos se ordenan solos por su número (IMG_1522, IMG_1523…) al subirlos.",
-   "Puedes cambiar el orden: por número de menor a mayor o al revés, o por nombre de la A a la Z.",
-   "Borrar en la línea de tiempo y botones de deshacer y rehacer.",
-   "Narración, música de base y opción de quitar el audio de los videos."
-  ]
- },
- {
-  "v": "2.8",
-  "date": "6 nov 2026",
-  "title": "Duración a tu medida",
-  "items": [
-   "Elige cuánto dura tu video: con el deslizador, con un toque o escribiendo el tiempo exacto (ej. 1:40).",
-   "Borra lo que elijas en la línea de tiempo con la tecla de borrar; ⌘Z deshace y ⇧⌘Z rehace, con botones nuevos arriba.",
-   "Narración (voz en off): sube tu audio y el video se arma sobre tu voz, con subtítulos.",
-   "Elige si usas el audio de tus videos; sin audio no se transcribe nada de más.",
-   "Los cortes dentro de un mismo video se tapan con tomas de apoyo o con un acercamiento leve, para que no se note el salto.",
-   "Vista previa final en 1080p y sin zoom accidental del programa.",
-   "Mientras se hace tu video ves el avance y cuánto falta, y puedes seguir con otro proyecto.",
-   "Tú decides cuándo transcribir: al subir los videos o recién al hacer tu video.",
-   "Al buscar actualizaciones ves qué trae la versión nueva antes de instalarla.",
-   "Los textos del programa ya no se seleccionan al arrastrar.",
-   "Pasos del inicio mejor ordenados."
-  ]
- },
- {
-  "v": "2.7",
-  "date": "5 nov 2026",
-  "title": "Más pulido y más rápido de usar",
-  "items": [
-   "Nueva pantalla de proyectos y transiciones suaves entre pantallas.",
-   "10 estilos para «Hacer mi video»: Viral, Energético, Cinemático, Corporativo, Cálido, Vintage, Blanco y negro y más.",
-   "Instalador con instrucciones claras para abrir el programa la primera vez.",
-   "Animación de inicio y de cierre renovadas.",
-   "El efecto de vidrio al elegir ahora está en todo el programa: estilos, formatos, looks y transiciones.",
-   "La ventana luce más limpia, con el mismo vidrio de todo el programa.",
-   "Mejoras de funcionamiento y estabilidad."
-  ]
- },
- {
-  "v": "2.6",
-  "date": "5 nov 2026",
-  "title": "Haz tu video en un paso",
-  "items": [
-   "Botón «Hacer mi video»: eliges estilo y formato, y el video se arma solo.",
-   "Animaciones de título, frases destacadas y llamadas a la acción.",
-   "Agrega videos pegando un enlace.",
-   "Las transiciones se ven mientras editas."
-  ]
- },
- {
-  "v": "2.5",
-  "date": "5 nov 2026",
-  "title": "Más fácil de editar",
-  "items": [
-   "Paneles que puedes agrandar o achicar.",
-   "Subtítulos que se activan o se ocultan con un toque.",
-   "Exportaciones guardadas en Películas › Reel Studio.",
-   "Correcciones menores."
-  ]
- },
- {
-  "v": "2.4",
-  "date": "5 nov 2026",
-  "title": "Actualizaciones automáticas",
-  "items": [
-   "Reel Studio te avisa cuando hay una versión nueva y se actualiza con un toque.",
-   "Botones con efecto de vidrio."
-  ]
- },
- {
-  "v": "2.0",
-  "date": "4 nov 2026",
-  "title": "Editor de varios videos",
-  "items": [
-   "Une varios videos en uno, con color, transiciones y música.",
-   "Línea gráfica de tu marca y video de referencia.",
-   "Tema oscuro y claro."
   ]
  }
 ]

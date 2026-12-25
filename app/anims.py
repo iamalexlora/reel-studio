@@ -23,6 +23,7 @@ import urllib.request
 from pathlib import Path
 
 import engine as E
+import red  # noqa: F401  (certificados incluidos)
 
 HF_VERSION = "0.9.18"
 NODE_DIST = "https://nodejs.org/dist/latest-v22.x/"

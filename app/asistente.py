@@ -356,6 +356,9 @@ def run(pid: str, text: str, prog=lambda f, m="": None) -> dict:
     st0 = p["settings"]
     pur = PURPOSES.get(st0.get("purpose") or "")
     now += f"Formato: {E.FORMATS.get(st0.get('format'), {}).get('label', '')}.\n" + (f"Para qué es: {pur['label']} — {pur['guide']}.\n" if pur else "")
+    focus = " ".join(str(st0.get("focus") or "").split())[:400]
+    if focus:   # lo escribió la persona: manda sobre la guía general
+        now += f"Enfoque que escribió la persona (úsalo para el tono, qué resaltar y el público; pesa más que la guía anterior): «{focus}».\n"
     msgs.append({"role": "user", "content": now + f"Duración del video: {pl['total']:.1f} s.\nFrases:\n{_prompt_lines(words, ph)}\n\n"
                                             f"Pedido: {text}"})
     engine_used = "automático"

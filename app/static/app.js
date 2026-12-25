@@ -270,13 +270,35 @@ function usePurpose(k) {
   const v = (S.meta.purposes || {})[k]; if (!v) return;
   S.make.style = v.vibe; $("#gCta").value = v.cta; $("#gSubs").checked = v.subs;
 }
+/* sin tarjeta elegida, las palabras del enfoque sugieren el estilo de arranque */
+const FOCUS_HINTS = [
+  ["boda", /\b(bodas?|matrimonio|novi[oa]s|casamiento|votos)\b/], ["inmobiliaria", /\b(inmobiliari\w*|casas?|departamentos?|terrenos?|lotes?|arriendo|alquiler|propiedad(es)?)\b/],
+  ["evento", /\b(eventos?|quince\w*|bautizos?|cumpleanos|fiestas?|graduacion(es)?|conciertos?|conferencias?|aniversarios?|congresos?)\b/],
+  ["documental", /\b(documental(es)?|reportajes?|testimonios?)\b/], ["entrevista", /\b(entrevistas?|podcasts?)\b/],
+  ["educativo", /\b(tutorial(es)?|clases?|cursos?|ensen\w*|explicar|explicacion|capacitacion(es)?)\b/], ["cine", /\b(cine\w*|cortometrajes?|trailers?|peliculas?)\b/],
+  ["viaje", /\b(viajes?|vlogs?|turismo|paseos?)\b/], ["producto", /\b(productos?|catalogos?|prendas?|zapatos?|joyas?)\b/],
+  ["marketing", /\b(vend\w*|ventas?|anuncios?|promo\w*|ofertas?|publicidad|clientes?|descuentos?|restaurantes?|negocios?)\b/],
+  ["corporativo", /\b(empresas?|institucion\w*|corporativ\w*)\b/], ["redes", /\b(reels?|tiktok|instagram|historias?)\b/]];
+const plain = (t) => (t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const MOOD_HINTS = [["calido", /\b(tiern[oa]s?|tranquil[oa]s?|calid[oa]s?|emotiv[oa]s?|familiar(es)?|suaves?|romantic[oa]s?|nostalgic[oa]s?)\b/],
+  ["elegante", /\b(elegantes?|lujos?[oa]?s?|sobri[oa]s?|premium|sofisticad[oa]s?)\b/], ["energetico", /\b(energic[oa]s?|energia|intens[oa]s?|movid[oa]s?)\b/],
+  ["dinamico", /\b(dinamic[oa]s?|rapid[oa]s?|divertid[oa]s?|juvenil(es)?|alegres?)\b/], ["corporativo", /\b(formal(es)?|seri[oa]s?)\b/], ["cinematico", /\bcinematografic[oa]s?\b/]];
+/* el tono que se escribe pesa más que el estilo de la tarjeta */
+function useFocus(purpose, t) {
+  usePurpose(purpose || guessPurpose(t));
+  const m = MOOD_HINTS.find(([, x]) => x.test(plain(t))); if (m) S.make.style = m[0];
+}
+function guessPurpose(t) {
+  const s = plain(t);
+  const h = FOCUS_HINTS.find(([, r]) => r.test(s)); return h ? h[0] : "";
+}
 function askProject(name, fmtSel) {
   const d = $("#newDlg"); let f = fmtSel || "vertical", p = "";
-  $("#nwName").value = name; $("#nwFmt").innerHTML = fmtCards(f); $("#nwPur").innerHTML = purposeCards(p);
+  $("#nwName").value = name; $("#nwFmt").innerHTML = fmtCards(f); $("#nwPur").innerHTML = purposeCards(p); $("#nwFocus").value = "";
   $("#nwFmt").onclick = (e) => { const b = e.target.closest("button"); if (b) { f = b.dataset.v; $("#nwFmt").innerHTML = fmtCards(f); } };
   $("#nwPur").onclick = (e) => { const b = e.target.closest("button"); if (b) { p = p === b.dataset.p ? "" : b.dataset.p; $("#nwPur").innerHTML = purposeCards(p); } };
   d.returnValue = ""; d.showModal(); setTimeout(() => $("#nwName").focus(), 60);
-  return new Promise((res) => { d.onclose = () => res(d.returnValue === "ok" ? { name: $("#nwName").value.trim() || ((S.meta.purposes[p] || {}).label ? `${S.meta.purposes[p].label} ${new Date().toLocaleDateString("es")}` : "Proyecto nuevo"), format: f, purpose: p } : null); });
+  return new Promise((res) => { d.onclose = () => res(d.returnValue === "ok" ? { name: $("#nwName").value.trim() || ((S.meta.purposes[p] || {}).label ? `${S.meta.purposes[p].label} ${new Date().toLocaleDateString("es")}` : "Proyecto nuevo"), format: f, purpose: p, focus: $("#nwFocus").value.trim() } : null); });
 }
 async function newProject(defaultName = "", fmtSel = "") {
   const o = await askProject(defaultName, fmtSel); if (!o) return null;
@@ -284,8 +306,8 @@ async function newProject(defaultName = "", fmtSel = "") {
   await loadProjects();
   history.replaceState(null, "", "#" + r.project.id);
   await openProject(r.project.id);
-  Object.assign(S.P.settings, { format: o.format, formatSet: true, purpose: o.purpose });
-  usePurpose(o.purpose); changed(); sizeScreen(); renderGuide(); await flushSave();
+  Object.assign(S.P.settings, { format: o.format, formatSet: true, purpose: o.purpose, focus: o.focus });
+  useFocus(o.purpose, o.focus); changed(); sizeScreen(); renderGuide(); await flushSave();
   return r.project.id;
 }
 $("#newProjBtn").addEventListener("click", () => newProject());
@@ -2197,6 +2219,8 @@ function fmtCards(sel) {
       <b>${fmtShort(k)}</b><span>${FMT_USE[k] || v.label}</span></button>`;
   }).join("");
 }
+$("#gFocus").addEventListener("input", (e) => { if (!S.P) return; S.P.settings.focus = e.target.value.trim(); changed(); });
+$("#gFocus").addEventListener("change", (e) => { if (S.P) { useFocus(S.P.settings.purpose, e.target.value); renderGuide(); } });
 function renderGuide() {
   const P = S.P;
   if (!$("#gVibe").querySelector("button")) $("#gVibe").innerHTML = vibeCards();
@@ -2204,6 +2228,7 @@ function renderGuide() {
   const f = P ? P.settings.format : "vertical";
   if (S.meta) $("#gFmt").innerHTML = fmtCards(f);
   if (S.meta) { $("#gPur").innerHTML = purposeCards(P ? P.settings.purpose : ""); $("#gPur").onclick = (e) => { const b = e.target.closest("button"); if (!b || !S.P) return; const k = S.P.settings.purpose === b.dataset.p ? "" : b.dataset.p; S.P.settings.purpose = k; usePurpose(k); changed(); renderGuide(); }; }
+  const gf = $("#gFocus"); if (document.activeElement !== gf) gf.value = P ? P.settings.focus || "" : "";
   $("#gClips").innerHTML = P ? P.clips.map((c) => {
     const ok = ["listo", "sin voz", "sin transcribir"].includes(c.status);
     if (c.status === "sin transcribir") return `<span class="gclip ok">✓ ${esc(c.name)} <span class="fine" style="margin:0">· sin transcribir</span></span>`;

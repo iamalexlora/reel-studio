@@ -102,6 +102,7 @@
                 <div class="row-f"><label for="gAutoT">Transcribir al subir<span class="fine" style="display:block;margin:0">Si lo apagas, se transcribe recién al tocar «Hacer mi video» o cuando tú quieras.</span></label><input type="checkbox" class="switch" id="gAutoT"></div></section>
               <section class="step"><i>2</i><h3>Para qué es y estilo</h3>
                 <div class="purposes" id="gPur"></div>
+                <input id="gFocus" class="textin" maxlength="400" autocomplete="off" aria-label="A qué va enfocado el video" placeholder="Escribe a qué va enfocado (opcional)" style="margin-bottom:14px">
                 <div class="vibes compact" id="gVibe"></div></section>
               <section class="step"><i>3</i><h3>Referencia y lo que quieres <em>opcional</em></h3>
                 <div class="dz-btns"><label class="btn small"><input type="file" id="gRefFile" accept="video/*,.mov,.mp4,.m4v" hidden>Video de referencia</label>
@@ -234,6 +235,8 @@
     <div class="field"><label for="nwName">Nombre</label><input id="nwName" class="textin" autocomplete="off" maxlength="80" placeholder="Ej.: Video para cliente"></div>
     <div class="field"><label>Formato</label><div class="fmtcards" id="nwFmt"></div></div>
     <div class="field"><label>¿Para qué es?</label><p class="fine" style="margin:0 0 8px">Sirve de guía: prepara el estilo, el ritmo y los textos, y el asistente lo tiene en cuenta. Puedes cambiarlo después.</p><div class="purposes" id="nwPur"></div></div>
+    <div class="field"><label for="nwFocus">Escribe a qué va enfocado</label><textarea id="nwFocus" rows="2" maxlength="400" placeholder="Ej.: Bautizo de mi sobrina, algo tierno y tranquilo para compartir con la familia"></textarea>
+      <p class="fine" style="margin:6px 0 0">Opcional. Puedes usarlo junto con una de las opciones de arriba o solo, si ninguna encaja.</p></div>
     <div class="dlg-actions"><button class="btn ghost" value="cancel">Cancelar</button><button class="btn primary" value="ok">Crear proyecto</button></div>
   </form>
 </dialog>

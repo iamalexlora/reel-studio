@@ -22,3 +22,18 @@ Write-Host "despues: $(Get-Content $shell)"
 if ((Get-Content $shell) -ne $new) { throw "no se reemplazo" }
 if ((Get-Content "$root\proyectos\mio\dato.txt") -ne "no borrar") { throw "se perdieron proyectos" }
 Write-Host "ACTUALIZACION COMPLETA OK"
+
+# Desinstalador: tiene acceso en el menu Inicio, quita el programa y conserva los proyectos
+$menu = Join-Path ([Environment]::GetFolderPath("Programs")) "Desinstalar Zenda.lnk"
+if (-not (Test-Path $menu)) { throw "falta el acceso al desinstalador" }
+$un = Join-Path $env:LOCALAPPDATA "Programs\Reel Studio\unins000.exe"
+if ((New-Object -ComObject WScript.Shell).CreateShortcut($menu).TargetPath -ne $un) { throw "el acceso no apunta al desinstalador" }
+Set-Content "$root\config\ajuste.txt" "x"
+$motor = Start-Process $py -ArgumentList "-c","`"import time; time.sleep(600)`"" -PassThru
+Start-Process $un -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
+for ($i = 0; $i -lt 60 -and ((Test-Path $un) -or (Test-Path "$root\runtime")); $i++) { Start-Sleep 2 }
+if (-not $motor.HasExited) { throw "el motor siguio abierto" }
+foreach ($x in $exe, "$root\app", "$root\runtime", $menu) { if (Test-Path $x) { throw "no se borro $x" } }
+if ((Get-Content "$root\proyectos\mio\dato.txt") -ne "no borrar") { throw "el desinstalador borro proyectos" }
+if (-not (Test-Path "$root\config\ajuste.txt")) { throw "borro ajustes sin preguntar" }
+Write-Host "DESINSTALADOR OK"

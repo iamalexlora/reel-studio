@@ -1,4 +1,4 @@
-; Zenda — instalador para Windows (Inno Setup 6)
+﻿; Zenda — instalador para Windows (Inno Setup 6)
 #ifndef AppVer
   #define AppVer "1.0"
 #endif
@@ -46,6 +46,7 @@ Source: "..\build\win\config\update.json"; DestDir: "{%USERPROFILE}\ReelStudio\c
 
 [Icons]
 Name: "{userprograms}\Zenda"; Filename: "{app}\ReelStudio.exe"
+Name: "{userprograms}\Desinstalar Zenda"; Filename: "{uninstallexe}"; Comment: "Quita Zenda de esta computadora. Tus proyectos se conservan."
 Name: "{userdesktop}\Zenda"; Filename: "{app}\ReelStudio.exe"; Tasks: desktopicon
 
 [Run]
@@ -55,3 +56,39 @@ Filename: "{app}\ReelStudio.exe"; Description: "Abrir Zenda"; Flags: nowait post
 Type: filesandordirs; Name: "{%USERPROFILE}\ReelStudio\runtime"
 Type: filesandordirs; Name: "{%USERPROFILE}\ReelStudio\app"
 Type: filesandordirs; Name: "{%USERPROFILE}\ReelStudio\logs"
+Type: filesandordirs; Name: "{%USERPROFILE}\ReelStudio\assets"
+Type: filesandordirs; Name: "{%USERPROFILE}\ReelStudio\marca"
+Type: filesandordirs; Name: "{%USERPROFILE}\ReelStudio\skills"
+Type: filesandordirs; Name: "{%USERPROFILE}\ReelStudio\win"
+
+[Code]
+function Carpeta(): String;
+begin
+  Result := GetEnv('USERPROFILE') + '\ReelStudio';
+end;
+
+{ Cierra la ventana y el motor de Zenda para que no queden archivos en uso }
+procedure CerrarZenda();
+var
+  R: Integer;
+begin
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM ReelStudio.exe', '', SW_HIDE, ewWaitUntilTerminated, R);
+  Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+    '-NoProfile -ExecutionPolicy Bypass -Command "Get-Process | Where-Object { $_.Path -like (Join-Path $env:USERPROFILE ''ReelStudio\runtime\*'') } | Stop-Process -Force"',
+    '', SW_HIDE, ewWaitUntilTerminated, R);
+  Sleep(800);
+end;
+
+procedure CurUninstallStepChanged(Paso: TUninstallStep);
+begin
+  if Paso = usUninstall then
+    CerrarZenda();
+  if (Paso = usPostUninstall) and (not UninstallSilent()) then
+  begin
+    if DirExists(Carpeta() + '\config') then
+      if MsgBox('¿Quieres borrar también tus ajustes guardados, incluida la clave de IA si pusiste una?', mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
+        DelTree(Carpeta() + '\config', True, True, True);
+    if DirExists(Carpeta() + '\proyectos') then
+      MsgBox('Zenda se desinstaló. Tus proyectos no se borraron: siguen en' + #13#10 + Carpeta() + '\proyectos', mbInformation, MB_OK);
+  end;
+end;
